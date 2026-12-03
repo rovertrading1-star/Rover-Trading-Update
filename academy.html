@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Rover Trading Video Academy - structured video lessons, quizzes, practical tasks and progress tracking for enrolled students.">
+  <title>Video Academy | Rover Trading</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23a3e635' rx='20' width='100' height='100'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='black' font-family='Arial' font-weight='bold'>R</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #070c0b; --card: #101917; --card-2: #15211d; --border: #27342e;
+      --green: #a3e635; --green-glow: rgba(163,230,53,0.3); --white: #f6faf7;
+      --muted: #94a69a; --red: #ff7777; --warn: #f59e0b; --ok: #22c55e; --gold: #ffd700;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--white); font-family:'DM Sans',sans-serif; min-height:100vh; line-height:1.6; }
+    a { color:inherit; text-decoration:none; }
+    button, input, select, textarea { font:inherit; }
+    button { cursor:pointer; }
+    @media print { body { display:none !important; } }
+
+    .nav { height:72px; display:flex; align-items:center; justify-content:space-between; padding:0 28px; border-bottom:1px solid var(--border); background:rgba(7,12,11,0.94); backdrop-filter:blur(12px); position:sticky; top:0; z-index:100; }
+    .logo { display:flex; align-items:center; gap:10px; font-weight:800; font-size:18px; }
+    .logo-mark { width:36px; height:36px; border-radius:10px; background:var(--green); color:#000; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:20px; }
+    .nav-links { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .nav-btn { background:transparent; border:1px solid var(--border); color:var(--muted); padding:8px 14px; border-radius:10px; font-size:13px; font-weight:600; transition:all .2s; }
+    .nav-btn:hover { color:#fff; border-color:var(--green); }
+    .badge { font-size:11px; font-weight:700; padding:4px 10px; border-radius:20px; border:1px solid var(--border); background:var(--card-2); color:var(--muted); }
+
+    .main { max-width:1400px; margin:0 auto; padding:24px 28px 80px; }
+    .academy-head { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; margin-bottom:20px; }
+    .academy-head h1 { font-size:26px; font-weight:800; }
+    .academy-head p { color:var(--muted); font-size:13px; }
+    .overall-wrap { min-width:260px; flex:0 1 320px; }
+    .overall-label { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
+    .overall-label strong { color:var(--green); font-size:14px; }
+    .bar { height:10px; background:var(--card-2); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#65a30d,var(--green)); border-radius:8px; transition:width .5s ease; }
+
+    .layout { display:grid; grid-template-columns:330px 1fr; gap:20px; align-items:start; }
+    @media (max-width:980px) { .layout { grid-template-columns:1fr; } }
+
+    .sidebar { background:var(--card); border:1px solid var(--border); border-radius:16px; overflow:hidden; position:sticky; top:88px; max-height:calc(100vh - 110px); overflow-y:auto; }
+    @media (max-width:980px) { .sidebar { position:static; max-height:none; } }
+    .ch-block { border-bottom:1px solid var(--border); }
+    .ch-head { padding:14px 16px; background:var(--card-2); cursor:pointer; display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .ch-head:hover { background:#1a2823; }
+    .ch-title { font-size:13px; font-weight:700; }
+    .ch-meta { font-size:11px; color:var(--muted); }
+    .ch-pct { font-size:12px; font-weight:800; color:var(--green); white-space:nowrap; }
+    .lesson-row { display:flex; gap:10px; align-items:center; padding:11px 16px; cursor:pointer; border-top:1px solid rgba(39,52,46,0.5); transition:background .15s; }
+    .lesson-row:hover { background:rgba(163,230,53,0.05); }
+    .lesson-row.active { background:rgba(163,230,53,0.1); border-left:3px solid var(--green); padding-left:13px; }
+    .lesson-ico { width:26px; height:26px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:12px; flex-shrink:0; border:1px solid var(--border); background:var(--card-2); }
+    .lesson-ico.done { background:rgba(163,230,53,0.15); border-color:var(--green); color:var(--green); }
+    .lesson-name { font-size:12.5px; font-weight:600; line-height:1.35; flex:1; }
+    .lesson-dur { font-size:10.5px; color:var(--muted); white-space:nowrap; }
+
+    .content-col { min-width:0; }
+    .panel { background:var(--card); border:1px solid var(--border); border-radius:16px; padding:22px; margin-bottom:18px; }
+    .lesson-top { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; flex-wrap:wrap; }
+    .ch-badge { font-size:11px; font-weight:700; color:var(--green); background:rgba(163,230,53,0.1); border:1px solid rgba(163,230,53,0.3); padding:3px 10px; border-radius:20px; }
+    .lesson-title { font-size:22px; font-weight:800; margin:8px 0 4px; line-height:1.3; }
+    .lesson-summary { color:var(--muted); font-size:13.5px; }
+
+    .video-shell { position:relative; width:100%; aspect-ratio:16/9; background:#000; border-radius:14px; overflow:hidden; border:1px solid var(--border); margin-top:16px; }
+    .video-shell video, .video-shell iframe { width:100%; height:100%; border:none; display:block; }
+    .video-empty { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--muted); text-align:center; padding:20px; background:radial-gradient(ellipse at center,#101917 0%,#070c0b 100%); }
+    .video-empty .big { font-size:44px; }
+    .video-note { font-size:11.5px; color:var(--warn); margin-top:8px; }
+    .watch-row { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-top:12px; }
+    .watch-state { font-size:12.5px; color:var(--muted); }
+    .watch-state.done { color:var(--green); font-weight:700; }
+
+    .btn { border:none; border-radius:10px; padding:10px 18px; font-size:13px; font-weight:700; transition:all .2s; }
+    .btn-green { background:var(--green); color:#000; }
+    .btn-green:hover { box-shadow:0 0 18px var(--green-glow); }
+    .btn-outline { background:transparent; border:1px solid var(--border); color:var(--white); }
+    .btn-outline:hover { border-color:var(--green); color:var(--green); }
+    .btn-sm { padding:7px 13px; font-size:12px; }
+    .btn:disabled { opacity:.5; cursor:not-allowed; }
+
+    .subtabs { display:flex; gap:8px; flex-wrap:wrap; margin:18px 0 14px; }
+    .subtab { background:var(--card-2); border:1px solid var(--border); color:var(--muted); padding:9px 16px; border-radius:10px; font-size:13px; font-weight:700; }
+    .subtab.active { background:rgba(163,230,53,0.12); border-color:var(--green); color:var(--green); }
+    .subpane { display:none; }
+    .subpane.active { display:block; }
+
+    .notes-body { font-size:14px; color:#d7e2da; position:relative; }
+    .notes-body h3 { color:#fff; margin:16px 0 8px; font-size:16px; }
+    .notes-body ul, .notes-body ol { padding-left:22px; margin:8px 0; }
+    .notes-body li { margin:5px 0; }
+    .notes-body p { margin:8px 0; }
+    .watermark { font-size:10px; letter-spacing:2px; color:rgba(148,166,154,0.5); font-family:monospace; text-transform:uppercase; margin-bottom:10px; }
+
+    .quiz-q { background:var(--card-2); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:14px; }
+    .quiz-q h4 { font-size:14px; margin-bottom:10px; }
+    .quiz-opt { display:flex; gap:10px; align-items:flex-start; padding:9px 12px; border:1px solid var(--border); border-radius:9px; margin-bottom:7px; cursor:pointer; font-size:13px; transition:all .15s; }
+    .quiz-opt:hover { border-color:var(--green); }
+    .quiz-opt input { margin-top:3px; accent-color:var(--green); }
+    .quiz-opt.correct { border-color:var(--green); background:rgba(163,230,53,0.1); }
+    .quiz-opt.wrong { border-color:var(--red); background:rgba(255,119,119,0.08); }
+    .quiz-explain { font-size:12px; color:var(--muted); margin-top:8px; border-left:3px solid var(--green); padding-left:10px; }
+    .quiz-result { border-radius:12px; padding:16px; margin-bottom:14px; font-size:14px; font-weight:700; }
+    .quiz-result.pass { background:rgba(163,230,53,0.1); border:1px solid rgba(163,230,53,0.4); color:var(--green); }
+    .quiz-result.fail { background:rgba(255,119,119,0.08); border:1px solid rgba(255,119,119,0.35); color:var(--red); }
+
+    .form-label { display:block; font-size:12px; font-weight:700; color:var(--muted); margin:12px 0 5px; text-transform:uppercase; letter-spacing:.5px; }
+    .form-control { width:100%; background:var(--card-2); border:1px solid var(--border); color:#fff; border-radius:10px; padding:11px 13px; font-size:13.5px; }
+    .form-control:focus { outline:none; border-color:var(--green); }
+    textarea.form-control { min-height:110px; resize:vertical; }
+    .task-box { background:var(--card-2); border:1px solid var(--border); border-left:4px solid var(--gold); border-radius:12px; padding:16px; margin-bottom:14px; }
+    .task-box h4 { font-size:15px; color:var(--gold); margin-bottom:6px; }
+    .task-box p { font-size:13px; color:#d7e2da; }
+    .shot-preview { max-width:260px; border-radius:10px; border:1px solid var(--border); margin-top:10px; cursor:pointer; }
+    .feedback-box { border-radius:10px; padding:12px 14px; font-size:13px; margin-top:12px; background:rgba(163,230,53,0.06); border:1px solid var(--border); }
+
+    .lesson-nav { display:flex; justify-content:space-between; gap:12px; margin-top:6px; }
+    .gate { max-width:620px; margin:80px auto; text-align:center; background:var(--card); border:1px solid var(--border); border-radius:18px; padding:48px 32px; }
+    .gate .big { font-size:52px; margin-bottom:14px; }
+    .gate h2 { font-size:24px; margin-bottom:10px; }
+    .gate p { color:var(--muted); font-size:14px; max-width:460px; margin:0 auto 22px; }
+
+    .lightbox { position:fixed; inset:0; background:rgba(0,0,0,0.88); z-index:300; display:none; align-items:center; justify-content:center; padding:30px; cursor:zoom-out; }
+    .lightbox.show { display:flex; }
+    .lightbox img { max-width:95%; max-height:92vh; border-radius:10px; }
+    .toast-wrap { position:fixed; top:84px; right:20px; z-index:400; display:flex; flex-direction:column; gap:10px; }
+  </style>
+</head>
+<body>
+  <nav class="nav">
+    <a href="index.html" class="logo"><span class="logo-mark">R</span> Rover Trading <span style="color:var(--green);font-size:12px;font-weight:700;margin-left:4px;">VIDEO ACADEMY</span></a>
+    <div class="nav-links">
+      <span class="badge" id="navAccBadge" style="font-family:monospace;color:var(--green)">—</span>
+      <a href="dashboard.html" class="nav-btn">← Student Dashboard</a>
+      <a href="dashboard.html?tab=journal" class="nav-btn">📈 Trading Journal</a>
+      <a href="dashboard.html?tab=partner" class="nav-btn">🤝 JustMarkets</a>
+    </div>
+  </nav>
+
+  <main class="main">
+    <!-- Gate screens -->
+    <div id="gateLoading" class="gate"><div class="big">⏳</div><h2>Loading your academy…</h2><p>Syncing your lessons and progress.</p></div>
+    <div id="gateLocked" class="gate" style="display:none">
+      <div class="big">🔒</div>
+      <h2>The Video Academy is for enrolled students</h2>
+      <p>Your course payment must be confirmed before video lessons, quizzes and practical tasks unlock. Submit your proof of payment in the student dashboard — an administrator will activate your access.</p>
+      <a href="dashboard.html?tab=payment" class="btn btn-green" style="display:inline-block">Submit / Check Payment →</a>
+      <div style="margin-top:14px"><a href="dashboard.html" class="btn btn-outline" style="display:inline-block">Back to Dashboard</a></div>
+    </div>
+
+    <!-- Academy app -->
+    <div id="academyApp" style="display:none">
+      <div class="academy-head">
+        <div>
+          <h1 id="academyTitle">Rover Trading Video Academy</h1>
+          <p id="academySubtitle">Structured video lessons, quizzes & practical tasks by Lethabo Loate</p>
+        </div>
+        <div class="overall-wrap">
+          <div class="overall-label"><span>Course progress</span><strong id="overallPct">0%</strong></div>
+          <div class="bar"><div class="bar-fill" id="overallBar" style="width:0%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:5px;" id="overallDetail">0 of 0 lessons complete</div>
+        </div>
+      </div>
+
+      <div class="layout">
+        <aside class="sidebar" id="chapterSidebar"><!-- rendered --></aside>
+        <div class="content-col">
+          <div class="panel">
+            <div class="lesson-top">
+              <div style="flex:1;min-width:220px;">
+                <span class="ch-badge" id="lessonChapterBadge">Chapter 01</span>
+                <h2 class="lesson-title" id="lessonTitle">—</h2>
+                <p class="lesson-summary" id="lessonSummary">—</p>
+              </div>
+              <div id="lessonCompleteBadge"></div>
+            </div>
+
+            <div class="video-shell" id="videoShell" oncontextmenu="return false;">
+              <div class="video-empty" id="videoEmpty"><div class="big">🎬</div><strong>Lesson video coming soon</strong><span style="font-size:12.5px">Your instructor will upload this lesson's recording here. Study the lesson notes below in the meantime.</span></div>
+            </div>
+            <div class="video-note" id="videoLocalNote" style="display:none">⚠ This video is stored on this device only (cloud storage not connected yet). It may not play on your other devices.</div>
+            <div class="watch-row">
+              <span class="watch-state" id="watchState">▶ Watch at least 85% of the video to mark it as watched.</span>
+              <button class="btn btn-outline btn-sm" id="btnMarkWatched" onclick="AcademyPlayer.markWatched()">Mark as watched ✓</button>
+            </div>
+
+            <div class="subtabs">
+              <button class="subtab active" id="stNotes" onclick="AcademyPlayer.showPane('notes')">📖 Lesson Notes</button>
+              <button class="subtab" id="stQuiz" onclick="AcademyPlayer.showPane('quiz')">🧠 Quiz</button>
+              <button class="subtab" id="stTask" onclick="AcademyPlayer.showPane('task')">✍ Practical Task</button>
+            </div>
+
+            <div class="subpane active" id="paneNotes">
+              <div class="watermark" id="notesWatermark">ROVER TRADING • STUDENT</div>
+              <div class="notes-body" id="notesBody" oncontextmenu="return false;"></div>
+            </div>
+
+            <div class="subpane" id="paneQuiz">
+              <div id="quizWrap"><!-- rendered --></div>
+            </div>
+
+            <div class="subpane" id="paneTask">
+              <div id="taskWrap"><!-- rendered --></div>
+            </div>
+          </div>
+
+          <div class="lesson-nav">
+            <button class="btn btn-outline" id="btnPrevLesson" onclick="AcademyPlayer.prevLesson()">← Previous lesson</button>
+            <button class="btn btn-green" id="btnNextLesson" onclick="AcademyPlayer.nextLesson()">Next lesson →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="lightbox" id="lightbox" onclick="this.classList.remove('show')"><img id="lightboxImg" alt="Submission screenshot"></div>
+  <div class="toast-wrap" id="toastWrap"></div>
+
+  <script src="firebase.js"></script>
+  <script src="academy-core.js"></script>
+  <script src="academy-player.js"></script>
+</body>
+</html>

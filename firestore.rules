@@ -114,5 +114,25 @@ service cloud.firestore {
     match /progress_reports/{reportId} {
       allow read, write: if true;
     }
+
+    // Video Academy: per-student lesson progress (watched, quiz scores, completion)
+    match /academy_progress/{userId} {
+      allow read, write: if true;
+    }
+
+    // Video Academy: practical task submissions & instructor review
+    match /academy_submissions/{submissionId} {
+      allow read, write: if true;
+    }
+
+    // Demo trading journal: weekly stats + proof screenshots & instructor review
+    match /trading_journal/{entryId} {
+      allow read, write: if true;
+    }
+
+    // JustMarkets partner group: student demo account claims & verification
+    match /partner_accounts/{userId} {
+      allow read, write: if true;
+    }
   }
 }

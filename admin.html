@@ -615,13 +615,25 @@
               <span class="item-icon">📖</span>
               <span>Curriculum Document Manager</span>
             </div>
+            <div class="flyout-item admin-item" id="mItemCourse" onclick="navigateFromMenu('admin.html', 'course')">
+              <span class="item-icon">🎬</span>
+              <span>Video Course Manager</span>
+            </div>
             <div class="flyout-item admin-item" id="mItemZoom" onclick="navigateFromMenu('admin.html', 'zoom')">
               <span class="item-icon">📹</span>
               <span>Zoom Lessons & Meetings</span>
             </div>
+            <div class="flyout-item admin-item" id="mItemSubmissions" onclick="navigateFromMenu('admin.html', 'submissions')">
+              <span class="item-icon">📥</span>
+              <span>Tasks & Journal Review</span>
+            </div>
             <div class="flyout-item admin-item" id="mItemProgress" onclick="navigateFromMenu('admin.html', 'progress')">
               <span class="item-icon">📈</span>
               <span>Student Progress Tracker</span>
+            </div>
+            <div class="flyout-item admin-item" id="mItemJm" onclick="navigateFromMenu('admin.html', 'jm')">
+              <span class="item-icon">🤝</span>
+              <span>JustMarkets Partner Linking</span>
             </div>
             <div class="flyout-item admin-item" id="mItemMembers" onclick="navigateFromMenu('admin.html', 'members')">
               <span class="item-icon">👥</span>
@@ -723,11 +735,20 @@
       <button class="admin-tab-btn" id="btnAdminTabLearningDoc" onclick="switchAdminTab('learningDoc')">
         <span>📖</span> Learning Document Manager
       </button>
+      <button class="admin-tab-btn" id="btnAdminTabCourse" onclick="switchAdminTab('course')">
+        <span>🎬</span> Video Course Manager
+      </button>
       <button class="admin-tab-btn" id="btnAdminTabZoom" onclick="switchAdminTab('zoom')">
         <span>🎥</span> Zoom Meeting Links
       </button>
+      <button class="admin-tab-btn" id="btnAdminTabSubmissions" onclick="switchAdminTab('submissions')">
+        <span>📥</span> Tasks & Journal Review (<span id="countPendingSubmissions">0</span>)
+      </button>
       <button class="admin-tab-btn" id="btnAdminTabProgress" onclick="switchAdminTab('progress')">
         <span>📊</span> Student Progress Monitoring
+      </button>
+      <button class="admin-tab-btn" id="btnAdminTabJm" onclick="switchAdminTab('jm')">
+        <span>🤝</span> JustMarkets Partners
       </button>
       <button class="admin-tab-btn" id="btnAdminTabMembers" onclick="switchAdminTab('members')">
         <span>👥</span> Members &amp; Accounts
@@ -932,6 +953,17 @@
           </table>
         </div>
       </div>
+
+      <div class="panel">
+        <h2><span>🎬</span> Video Academy Progress Overview</h2>
+        <p style="font-size:13px;color:var(--muted)">Live lesson completion, quiz scores, task approvals, journal consistency and JustMarkets linking for every student.</p>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Course %</th><th>Lessons</th><th>Quiz avg</th><th>Tasks ✓</th><th>Journal weeks</th><th>JustMarkets</th><th>Last activity</th></tr></thead>
+            <tbody id="academyProgressTableBody"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ======================================================== -->
@@ -1037,7 +1069,138 @@
         </div>
       </div>
     </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB: VIDEO COURSE MANAGER (UPLOAD LESSONS, EDIT QUIZZES) -->
+    <!-- ======================================================== -->
+    <div id="adminTab-course" class="admin-content" style="display:none">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h2><span>🎬</span> Video Course Manager</h2>
+            <p style="font-size:13px;color:var(--muted)">Upload lesson videos for paid students, edit lesson notes, quizzes and practical tasks. Changes sync to the student Video Academy instantly.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="academy.html" target="_blank" class="btn-action btn-outline">👁 Preview as student ↗</a>
+            <button class="btn-action btn-outline" onclick="AcademyAdmin.resetCurriculum()">↺ Reset to default curriculum</button>
+          </div>
+        </div>
+        <div id="courseStorageNote" style="margin-top:14px;background:var(--card-2);border:1px solid var(--border);border-left:4px solid var(--warn);padding:12px 14px;border-radius:10px;font-size:12.5px;color:var(--muted);"></div>
+        <div id="courseManagerWrap" style="margin-top:18px;"><!-- rendered --></div>
+      </div>
+
+      <!-- Lesson editor -->
+      <div class="panel" id="lessonEditorPanel" style="display:none">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+          <h2 style="margin:0;"><span>✏️</span> Edit lesson: <span id="editorLessonName" style="color:var(--green)"></span></h2>
+          <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Close editor ✕</button>
+        </div>
+
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:16px;">
+          <div class="form-group"><label>Lesson title</label><input type="text" id="edTitle" class="form-control"></div>
+          <div class="form-group"><label>Duration (minutes)</label><input type="number" min="1" id="edDuration" class="form-control"></div>
+        </div>
+        <div class="form-group"><label>Short summary</label><input type="text" id="edSummary" class="form-control"></div>
+
+        <div class="form-group">
+          <label>Lesson video (paid students only)</label>
+          <div id="edVideoStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;"></div>
+          <input type="file" id="edVideoFile" class="form-control" accept="video/*" style="padding:8px">
+          <div id="edUploadProgressWrap" style="display:none;margin-top:10px;">
+            <div style="height:10px;background:var(--card-2);border:1px solid var(--border);border-radius:8px;overflow:hidden;"><div id="edUploadBar" style="height:100%;width:0%;background:var(--green);transition:width .3s;"></div></div>
+            <div id="edUploadPct" style="font-size:11px;color:var(--muted);margin-top:4px;">0%</div>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+            <button class="btn-action btn-green" id="btnUploadVideo" onclick="AcademyAdmin.uploadVideo()">⬆ Upload video</button>
+            <button class="btn-action btn-decline" onclick="AcademyAdmin.removeVideo()">🗑 Remove video</button>
+          </div>
+          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div><label style="font-size:11px;color:var(--muted);font-weight:700;">…or paste a video URL / YouTube link</label><input type="text" id="edVideoUrl" class="form-control" placeholder="https://… .mp4 or YouTube link"></div>
+            <div style="display:flex;align-items:flex-end;"><button class="btn-action btn-outline" onclick="AcademyAdmin.saveVideoUrl()">Use URL instead</button></div>
+          </div>
+        </div>
+
+        <div class="form-group"><label>Lesson notes (HTML allowed)</label><textarea id="edNotes" class="form-control" rows="7"></textarea></div>
+
+        <h3 style="font-size:15px;margin:18px 0 8px;">🧠 Quiz questions</h3>
+        <div id="edQuizWrap"></div>
+        <button class="btn-action btn-outline" style="margin-top:8px;" onclick="AcademyAdmin.addQuizQuestion()">+ Add question</button>
+
+        <h3 style="font-size:15px;margin:18px 0 8px;">✍ Practical task</h3>
+        <div class="form-group"><label>Task title</label><input type="text" id="edTaskTitle" class="form-control"></div>
+        <div class="form-group"><label>Task instructions</label><textarea id="edTaskInstructions" class="form-control" rows="4"></textarea></div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:16px;"><input type="checkbox" id="edTaskShot" style="accent-color:var(--green)"> Require a screenshot with this task</label>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-action btn-green" id="btnSaveLesson" onclick="AcademyAdmin.saveLesson()">💾 Save lesson & publish</button>
+          <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Cancel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB: TASK & TRADING JOURNAL SUBMISSION REVIEW -->
+    <!-- ======================================================== -->
+    <div id="adminTab-submissions" class="admin-content" style="display:none">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+          <div>
+            <h2><span>📥</span> Student Submissions Review</h2>
+            <p style="font-size:13px;color:var(--muted)">Grade practical tasks and verify weekly demo trading reports. Approve, or request a revision with feedback.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="subFilterKind" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
+              <option value="all">All submissions</option>
+              <option value="task">Practical tasks</option>
+              <option value="journal">Trading journal</option>
+            </select>
+            <select id="subFilterStatus" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
+              <option value="pending">Pending review</option>
+              <option value="all">Any status</option>
+              <option value="approved">Approved</option>
+              <option value="revision">Needs revision</option>
+            </select>
+          </div>
+        </div>
+        <div id="submissionsWrap" style="margin-top:18px;"><!-- rendered --></div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB: JUSTMARKETS PARTNER LINKING & VERIFICATION -->
+    <!-- ======================================================== -->
+    <div id="adminTab-jm" class="admin-content" style="display:none">
+      <div class="panel">
+        <h2><span>🤝</span> JustMarkets Partner Settings</h2>
+        <p style="font-size:13px;color:var(--muted)">Set the partner link & code students use to register under your JustMarkets partner group. Find them in your JustMarkets <strong style="color:#fff">Partner Area → Dashboard / Registration Tools</strong>.</p>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:14px;">
+          <div class="form-group"><label>Your JustMarkets partner link</label><input type="text" id="jmSetLink" class="form-control" placeholder="https://one.justmarkets.link/a/yourcode"></div>
+          <div class="form-group"><label>Partner code (optional)</label><input type="text" id="jmSetCode" class="form-control" placeholder="e.g. abc123xyz"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button class="btn-action btn-green" onclick="AcademyAdmin.saveJmSettings()">💾 Save partner settings</button>
+          <a id="jmSetTestLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Test link ↗</a>
+        </div>
+        <p style="font-size:11.5px;color:var(--muted);margin-top:12px;">ℹ JustMarkets has no public API for automatic verification. Workflow: student registers via your link → submits their demo account number → you confirm the client appears in your Partner Area → mark them <strong style="color:var(--green)">Linked</strong> below.</p>
+      </div>
+
+      <div class="panel">
+        <h2><span>🔗</span> Student Demo Account Verification</h2>
+        <p style="font-size:13px;color:var(--muted)">Cross-check each account number against the clients list in your JustMarkets Partner Area, then approve the link.</p>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Student</th><th>Platform / Login</th><th>Server</th><th>Start balance</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody id="jmAccountsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </main>
+
+  <!-- Screenshot lightbox for submission review -->
+  <div id="adminShotLightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9000;align-items:center;justify-content:center;padding:30px;cursor:zoom-out;" onclick="this.style.display='none'">
+    <img id="adminShotLightboxImg" style="max-width:95%;max-height:92vh;border-radius:10px;" alt="Submission screenshot">
+  </div>
 
   <!-- Zoom Meeting Create/Edit Modal -->
   <div class="modal-backdrop" id="zoomModal">
@@ -2188,11 +2351,15 @@
     initAdminNavUser();
     const urlParams = new URLSearchParams(window.location.search);
     const tabParam = urlParams.get('tab');
-    if (tabParam && ['pops', 'learningDoc', 'zoom', 'progress', 'members', 'comments'].includes(tabParam)) {
+    if (tabParam && ['pops', 'learningDoc', 'course', 'zoom', 'submissions', 'progress', 'jm', 'members', 'comments'].includes(tabParam)) {
       switchAdminTab(tabParam);
     } else {
       renderPopsTable();
     }
   </script>
+
+  <!-- Video Academy admin extensions: course manager, submissions review, partner linking -->
+  <script src="academy-core.js"></script>
+  <script src="academy-admin.js"></script>
 </body>
 </html>
