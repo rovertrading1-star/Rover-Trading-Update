@@ -26,6 +26,13 @@ import {
   deleteDoc,
   onSnapshot
 } from 'firebase/firestore';
+import {
+  getStorage,
+  ref as storageRef,
+  uploadBytesResumable,
+  getDownloadURL,
+  deleteObject
+} from 'firebase/storage';
 
 const firebaseConfig = {
   projectId: "axiomatic-analog-s3rp2",
@@ -61,6 +68,41 @@ try {
   firestoreDb = initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
 }
 const authInstance = getAuth(app);
+
+// Firebase Storage (Video Academy uploads). If the bucket is not provisioned
+// yet, uploads fall back to device-local IndexedDB storage in academy-core.js.
+let storageInstance = null;
+try {
+  storageInstance = getStorage(app);
+} catch (e) {
+  console.warn('Firebase Storage unavailable:', e);
+}
+window.RoverStorage = {
+  available: () => !!storageInstance,
+  uploadVideo: (file, path, onProgress) => new Promise((resolve, reject) => {
+    if (!storageInstance) return reject(new Error('storage-unavailable'));
+    try {
+      const r = storageRef(storageInstance, path);
+      const task = uploadBytesResumable(r, file, { contentType: file.type || 'video/mp4' });
+      task.on('state_changed',
+        (snap) => {
+          if (onProgress && snap.totalBytes) onProgress(snap.bytesTransferred / snap.totalBytes);
+        },
+        (err) => reject(err),
+        async () => {
+          try {
+            const url = await getDownloadURL(task.snapshot.ref);
+            resolve({ url, path });
+          } catch (e) { reject(e); }
+        }
+      );
+    } catch (e) { reject(e); }
+  }),
+  remove: async (path) => {
+    if (!storageInstance || !path) return;
+    await deleteObject(storageRef(storageInstance, path));
+  }
+};
 
 // Official Business Bank Details (Updated to ABSA per user configuration)
 export const BANK_DETAILS = {

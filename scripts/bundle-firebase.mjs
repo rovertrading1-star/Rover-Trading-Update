@@ -49,4 +49,13 @@ fs.copyFileSync(
   path.join(rootDir, 'firebase.js')
 );
 
-console.log('Bundled public/firebase.js and copied to firebase.js');
+// Ship the Video Academy scripts alongside the pages (dev serves them from the
+// repo root; the production build serves them from public/).
+for (const file of ['academy-core.js', 'academy-player.js', 'academy-dashboard.js', 'academy-admin.js']) {
+  const src = path.join(rootDir, file);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join(rootDir, 'public', file));
+  }
+}
+
+console.log('Bundled public/firebase.js, copied to firebase.js, and synced academy scripts');

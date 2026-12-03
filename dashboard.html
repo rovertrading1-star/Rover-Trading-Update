@@ -593,6 +593,17 @@
     }
     .form-control:focus { outline: none; border-color: var(--green); box-shadow: 0 0 10px rgba(163,230,53,0.15); }
 
+    /* Video Academy extensions (journal / partner tabs) */
+    .form-label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin: 12px 0 5px; text-transform: uppercase; letter-spacing: .5px; }
+    .data-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+    .data-table th { text-align: left; font-size: 11px; color: var(--muted); text-transform: uppercase; padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--card-2); }
+    .data-table td { padding: 14px 14px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 13px; vertical-align: middle; }
+    .data-table tr:hover { background: rgba(255,255,255,0.02); }
+    .feedback-box { border-radius: 10px; padding: 12px 14px; font-size: 13px; margin-top: 12px; background: rgba(163,230,53,0.06); border: 1px solid var(--border); }
+    .academy-lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 9000; display: none; align-items: center; justify-content: center; padding: 30px; cursor: zoom-out; }
+    .academy-lightbox.show { display: flex; }
+    .academy-lightbox img { max-width: 95%; max-height: 92vh; border-radius: 10px; }
+
     .btn-action {
       display: inline-flex;
       align-items: center;
@@ -821,6 +832,18 @@
               <span class="item-icon">🎓</span>
               <span>Learners Portal (Zoom & Curriculum)</span>
             </div>
+            <a href="academy.html" class="flyout-item" id="mItemAcademy">
+              <span class="item-icon">🎬</span>
+              <span>Video Academy (Lessons & Quizzes)</span>
+            </a>
+            <div class="flyout-item" id="mItemJournal" onclick="navigateFromMenu('dashboard.html', 'journal')">
+              <span class="item-icon">📈</span>
+              <span>Demo Trading Journal</span>
+            </div>
+            <div class="flyout-item" id="mItemPartner" onclick="navigateFromMenu('dashboard.html', 'partner')">
+              <span class="item-icon">🤝</span>
+              <span>JustMarkets Partner Link</span>
+            </div>
             <div class="flyout-item" id="mItemProfile" onclick="navigateFromMenu('dashboard.html', 'profile')">
               <span class="item-icon">⚙</span>
               <span>Edit Profile &amp; Password</span>
@@ -900,6 +923,12 @@
       </button>
       <button class="tab-nav-btn" id="btnTabLearners" onclick="switchTab('learners')">
         <span>🎓</span> Learners Portal <span id="tabLockBadge" style="font-size:11px">🔒</span>
+      </button>
+      <button class="tab-nav-btn" id="btnTabJournal" onclick="switchTab('journal')">
+        <span>📈</span> Trading Journal
+      </button>
+      <button class="tab-nav-btn" id="btnTabPartner" onclick="switchTab('partner')">
+        <span>🤝</span> JustMarkets
       </button>
       <button class="tab-nav-btn" id="btnTabProfile" onclick="switchTab('profile')">
         <span>⚙</span> Profile Settings
@@ -1190,6 +1219,30 @@
 
       <!-- Unlocked State Content -->
       <div id="learnersUnlockedContent" style="display:none">
+        <!-- 0. Video Academy (Featured) -->
+        <div class="card-panel" id="academyFeaturedCard" style="border-color:rgba(163,230,53,0.35);background:linear-gradient(135deg,rgba(163,230,53,0.08),var(--card) 55%);">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;">
+            <div style="flex:1;min-width:240px;">
+              <span class="badge badge-ok">🎬 Self-Paced Video Course</span>
+              <h2 style="font-size:24px;margin:10px 0 4px;">Rover Video Academy</h2>
+              <p style="color:var(--muted);font-size:13px;margin-bottom:14px;">Video lessons, auto-marked quizzes and practical tasks for all 4 chapters. Your progress is tracked and visible to your instructor.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                <a href="academy.html" id="academyContinueBtn" class="btn-action btn-green" style="padding:13px 22px;">Open the Video Academy →</a>
+                <a href="dashboard.html?tab=journal" class="btn-action btn-outline" style="padding:13px 18px;">📈 Trading Journal</a>
+              </div>
+            </div>
+            <div style="min-width:230px;flex:0 1 280px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px;"><span>Course progress</span><strong style="color:var(--green);font-size:16px;" id="academyPctDisplay">0%</strong></div>
+              <div class="progress-bar-wrap"><div class="progress-bar-fill" id="academyBarFill" style="width:0%"></div></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;text-align:center;">
+                <div style="background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:10px;padding:8px 4px;"><div style="font-size:15px;font-weight:800;color:#fff;" id="academyLessonsDone">0/12</div><div style="font-size:10px;color:var(--muted);">Lessons</div></div>
+                <div style="background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:10px;padding:8px 4px;"><div style="font-size:15px;font-weight:800;color:#fff;" id="academyQuizAvg">0%</div><div style="font-size:10px;color:var(--muted);">Quiz avg</div></div>
+                <div style="background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:10px;padding:8px 4px;"><div style="font-size:15px;font-weight:800;color:#fff;" id="academyTasksApproved">0</div><div style="font-size:10px;color:var(--muted);">Tasks ✓</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 1. Live Zoom Meeting Session (Featured / Primary) -->
         <div class="zoom-card" id="zoomMeetingCard">
           <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;">
@@ -1325,6 +1378,130 @@
               <!-- Rendered by JS -->
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB: DEMO TRADING JOURNAL (WEEKLY PROOF & EQUITY CURVE) -->
+    <!-- ======================================================== -->
+    <div id="tab-journal" class="tab-content" style="display:none">
+      <div id="journalLockedNotice" class="card-panel" style="display:none;text-align:center;padding:50px 24px;border-color:rgba(245,158,11,0.4);">
+        <div style="font-size:48px;margin-bottom:12px">🔒</div>
+        <h2 style="font-size:24px;color:var(--warn)">Trading Journal is for enrolled students</h2>
+        <p style="max-width:550px;margin:10px auto 20px;color:var(--muted);font-size:14px;">Your course payment must be confirmed before you can submit demo trading progress for instructor review.</p>
+        <button class="btn-action btn-outline" onclick="switchTab('payment')">Submit / Check Proof of Payment →</button>
+      </div>
+
+      <div id="journalContent" style="display:none">
+        <div class="card-panel">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+            <div>
+              <span class="badge badge-ok">📈 Demo Account Progress</span>
+              <h2 style="font-size:24px;margin:8px 0 4px;">Weekly Trading Journal</h2>
+              <p style="font-size:13px;color:var(--muted);">Submit your JustMarkets demo account stats every week. Your instructor verifies each report and charts your growth. Consistency is graded before profitability.</p>
+            </div>
+          </div>
+          <div id="journalPartnerHint" style="display:none;margin-top:14px;background:var(--card-2);border:1px solid var(--border);border-left:4px solid var(--green);padding:12px 14px;border-radius:10px;font-size:13px;"></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px;">
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--muted);">Latest balance</div><div style="font-size:20px;font-weight:800;color:#fff;" id="jrnlStatBalance">—</div></div>
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--muted);">Growth since start</div><div style="font-size:20px;font-weight:800;color:var(--green);" id="jrnlStatGrowth">—</div></div>
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--muted);">Weeks reported</div><div style="font-size:20px;font-weight:800;color:#fff;" id="jrnlStatWeeks">0</div></div>
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:14px;"><div style="font-size:11px;color:var(--muted);">Overall win rate</div><div style="font-size:20px;font-weight:800;color:#fff;" id="jrnlStatWinRate">—</div></div>
+          </div>
+          <div style="margin-top:18px;background:#0d1613;border:1px solid var(--border);border-radius:12px;padding:14px;">
+            <div style="font-size:12px;font-weight:700;color:var(--muted);margin-bottom:8px;">EQUITY CURVE (green dots = instructor-verified weeks)</div>
+            <canvas id="journalChart" style="width:100%;display:block;"></canvas>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h2 style="font-size:18px;margin-bottom:4px;"><span>📝</span> Submit this week's report</h2>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">Use the numbers from your JustMarkets demo account at the end of the trading week (Friday close / Sunday review).</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+            <div><label class="form-label" for="jrnlWeek">Week ending</label><input type="date" id="jrnlWeek" class="form-control"></div>
+            <div><label class="form-label" for="jrnlBalance">Balance ($)</label><input type="number" step="0.01" min="0" id="jrnlBalance" class="form-control" placeholder="e.g. 1052.40"></div>
+            <div><label class="form-label" for="jrnlEquity">Equity ($)</label><input type="number" step="0.01" min="0" id="jrnlEquity" class="form-control" placeholder="e.g. 1048.10"></div>
+            <div><label class="form-label" for="jrnlTrades">Closed trades</label><input type="number" min="0" id="jrnlTrades" class="form-control" placeholder="e.g. 8"></div>
+            <div><label class="form-label" for="jrnlWins">Winning trades</label><input type="number" min="0" id="jrnlWins" class="form-control" placeholder="e.g. 3"></div>
+            <div><label class="form-label" for="jrnlDrawdown">Max drawdown (%)</label><input type="number" step="0.1" min="0" id="jrnlDrawdown" class="form-control" placeholder="e.g. 2.5"></div>
+          </div>
+          <label class="form-label" for="jrnlNotes">Honest reflection (what worked, what didn't, emotions, rule violations)</label>
+          <textarea id="jrnlNotes" class="form-control" rows="4" placeholder="This week I followed my 1% risk rule on 7 of 8 trades. One revenge trade after a stop-out cost me…"></textarea>
+          <label class="form-label" for="jrnlShot">Proof screenshot (account history / statement) — required</label>
+          <input type="file" id="jrnlShot" class="form-control" accept="image/*" onchange="AcademyDashboard.stageJrnlShot(this)">
+          <div id="jrnlShotPreview"></div>
+          <div style="margin-top:16px;"><button class="btn-action btn-green" id="btnSubmitJournal" onclick="AcademyDashboard.submitJournal()">Submit weekly report →</button></div>
+        </div>
+
+        <div class="card-panel" style="margin-bottom:0">
+          <h2 style="font-size:18px;margin-bottom:12px;"><span>🗂</span> Report history & instructor feedback</h2>
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead><tr><th>Week ending</th><th>Balance</th><th>Trades</th><th>Win rate</th><th>Max DD</th><th>Status</th><th>Instructor feedback</th><th>Proof</th></tr></thead>
+              <tbody id="journalHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB: JUSTMARKETS PARTNER LINKING (DEMO ACCOUNT ONBOARDING) -->
+    <!-- ======================================================== -->
+    <div id="tab-partner" class="tab-content" style="display:none">
+      <div id="partnerLockedNotice" class="card-panel" style="display:none;text-align:center;padding:50px 24px;border-color:rgba(245,158,11,0.4);">
+        <div style="font-size:48px;margin-bottom:12px">🔒</div>
+        <h2 style="font-size:24px;color:var(--warn)">Partner linking is for enrolled students</h2>
+        <p style="max-width:550px;margin:10px auto 20px;color:var(--muted);font-size:14px;">Complete your course payment to unlock the guided JustMarkets demo account setup under the academy partner group.</p>
+        <button class="btn-action btn-outline" onclick="switchTab('payment')">Submit / Check Proof of Payment →</button>
+      </div>
+
+      <div id="partnerContent" style="display:none">
+        <div class="card-panel">
+          <span class="badge badge-ok">🤝 Official Academy Broker Partner</span>
+          <h2 style="font-size:24px;margin:8px 0 4px;">Link your JustMarkets demo account</h2>
+          <p style="font-size:13px;color:var(--muted);max-width:720px;">All Rover students practise on a <strong style="color:#fff">JustMarkets demo account</strong> registered under the academy's partner group. This lets your instructor verify your weekly journal reports against the correct account. Follow the three steps below.</p>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-top:18px;">
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:18px;">
+              <div style="font-size:11px;font-weight:800;color:var(--green);letter-spacing:1px;">STEP 1</div>
+              <h3 style="font-size:15px;margin:6px 0;">Open your JustMarkets profile via the academy link</h3>
+              <p style="font-size:12.5px;color:var(--muted);margin-bottom:12px;">Register using the button below so your profile is created under the Rover Trading partner group. Already have a profile not under the academy? Contact your instructor before proceeding.</p>
+              <a href="#" target="_blank" rel="noopener noreferrer" id="jmPartnerLinkBtn" class="btn-action btn-green" style="display:none;font-size:13px;padding:11px 18px;">Open JustMarkets via academy link ↗</a>
+              <button type="button" class="btn-action btn-outline" style="font-size:12px;padding:11px 14px;margin-left:6px;" onclick="AcademyDashboard.copyPartnerLink()">Copy link</button>
+              <div id="jmLinkMissingWarn" style="display:none;margin-top:10px;font-size:12px;color:var(--warn);">⚠ The academy partner link hasn't been set yet — ask your instructor to add it in the Admin Center.</div>
+              <div id="jmPartnerCodeWrap" style="display:none;margin-top:12px;background:rgba(0,0,0,0.25);border:1px solid var(--border);border-radius:10px;padding:10px 12px;">
+                <div style="font-size:10.5px;color:var(--muted);">Or enter this code in the "Partner code (optional)" field at registration:</div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:4px;"><strong style="font-family:monospace;font-size:15px;color:var(--green);" id="jmPartnerCodeVal">—</strong><button type="button" class="btn-action btn-outline" style="font-size:11px;padding:4px 10px;" onclick="AcademyDashboard.copyPartnerCode()">Copy</button></div>
+              </div>
+            </div>
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:18px;">
+              <div style="font-size:11px;font-weight:800;color:var(--green);letter-spacing:1px;">STEP 2</div>
+              <h3 style="font-size:15px;margin:6px 0;">Create a DEMO trading account (MT4 / MT5)</h3>
+              <p style="font-size:12.5px;color:var(--muted);">Inside your JustMarkets Personal Area: <strong style="color:#fff">Open Account → Demo → MT4 or MT5</strong>. Suggested starting balance: <strong style="color:#fff">$1,000</strong> (realistic size for the 1% risk rule). Note the <strong style="color:#fff">login number</strong> and <strong style="color:#fff">server name</strong> shown after creation.</p>
+            </div>
+            <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:18px;">
+              <div style="font-size:11px;font-weight:800;color:var(--green);letter-spacing:1px;">STEP 3</div>
+              <h3 style="font-size:15px;margin:6px 0;">Register the demo account with the academy</h3>
+              <p style="font-size:12.5px;color:var(--muted);">Submit the account details in the form below. An administrator confirms your profile appears in the academy's JustMarkets Partner Area and marks you <strong style="color:var(--green)">Linked ✓</strong>. Then start your weekly Trading Journal reports.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-panel" id="partnerStatusWrap" style="display:none"></div>
+
+        <div class="card-panel" id="partnerFormCard" style="margin-bottom:0">
+          <h2 style="font-size:18px;margin-bottom:12px;" id="partnerFormTitle">Step 3 — Register your demo account with the academy</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;">
+            <div><label class="form-label" for="jmPlatform">Platform</label><select id="jmPlatform" class="form-control"><option value="MT5">MetaTrader 5</option><option value="MT4">MetaTrader 4</option></select></div>
+            <div><label class="form-label" for="jmLogin">Demo account login (number)</label><input type="text" id="jmLogin" class="form-control" inputmode="numeric" placeholder="e.g. 51234567"></div>
+            <div><label class="form-label" for="jmServer">Server name</label><input type="text" id="jmServer" class="form-control" placeholder="e.g. JustMarkets-Demo"></div>
+            <div><label class="form-label" for="jmStartBalance">Starting balance</label><input type="number" step="0.01" min="0" id="jmStartBalance" class="form-control" placeholder="e.g. 1000"></div>
+            <div><label class="form-label" for="jmCurrency">Currency</label><select id="jmCurrency" class="form-control"><option value="USD">USD</option><option value="ZAR">ZAR</option><option value="EUR">EUR</option></select></div>
+          </div>
+          <p style="font-size:11.5px;color:var(--muted);margin-top:12px;">🔐 Never share your trading password or investor password here — the academy only needs the account login number to verify the partner link. Demo funds are virtual; no deposit is required for training.</p>
+          <div style="margin-top:14px;"><button class="btn-action btn-green" id="btnSubmitPartner" onclick="AcademyDashboard.submitPartner()">Submit for partner verification →</button></div>
         </div>
       </div>
     </div>
@@ -1656,7 +1833,7 @@
       // Deep Linking: Auto-activate tab from URL parameter if provided (e.g. ?tab=payment or ?tab=profile)
       const urlParams = new URLSearchParams(window.location.search);
       const tabParam = urlParams.get('tab');
-      if (tabParam && ['overview', 'enquire', 'payment', 'learners', 'profile'].includes(tabParam)) {
+      if (tabParam && ['overview', 'enquire', 'payment', 'learners', 'journal', 'partner', 'profile'].includes(tabParam)) {
         switchTab(tabParam);
       }
     }
@@ -2372,5 +2549,10 @@
     // Initialize Page
     initUser();
   </script>
+
+  <!-- Video Academy extensions: Trading Journal + JustMarkets partner linking -->
+  <div class="academy-lightbox" id="academyLightbox" onclick="this.classList.remove('show')"><img id="academyLightboxImg" alt="Submission screenshot"></div>
+  <script src="academy-core.js"></script>
+  <script src="academy-dashboard.js"></script>
 </body>
 </html>
