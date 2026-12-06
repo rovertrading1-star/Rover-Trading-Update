@@ -61,6 +61,7 @@
   // ----------------------------------------------------------
   var DEFAULT_CURRICULUM = {
     id: 'academy_curriculum',
+    version: 2,
     title: 'Rover Trading Video Academy',
     subtitle: 'Structured video lessons, quizzes & practical tasks by Lethabo Loate',
     passMark: 60,
@@ -449,11 +450,17 @@
 
     // ---------- curriculum ----------
     getCurriculum: function () {
+      var def = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
       var c = readLS(LS.curriculum, null);
-      if (c && c.chapters && c.chapters.length) return c;
-      return JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+      // Accept a stored copy only if it is at least as new as the default.
+      // This auto-migrates stale cloud/local copies (e.g. the old 12-lesson
+      // curriculum) to the current default without a manual reset.
+      if (c && c.chapters && c.chapters.length && !(def.version && Number(c.version) < Number(def.version))) return c;
+      writeLS(LS.curriculum, def);
+      return def;
     },
     saveCurriculum: async function (curr) {
+      curr.version = curr.version || DEFAULT_CURRICULUM.version;
       curr.lastUpdated = new Date().toISOString();
       writeLS(LS.curriculum, curr);
       emit('roverAcademySync', { collection: 'curriculum' });
@@ -777,14 +784,20 @@
     try {
       // Curriculum doc
       window.db.collection('learning_content').doc('academy_curriculum').onSnapshot(function (d) {
+        var def = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
         if (d && d.exists()) {
           var data = d.data();
-          if (data && data.chapters) {
+          if (data && data.chapters && !(def.version && Number(data.version) < Number(def.version))) {
             writeLS(LS.curriculum, data);
+            emit('roverAcademySync', { collection: 'curriculum' });
+          } else if (data && data.chapters) {
+            // Cloud copy is stale (older version) — migrate to the new default.
+            window.db.collection('learning_content').doc('academy_curriculum').set(def).catch(function () {});
+            writeLS(LS.curriculum, def);
             emit('roverAcademySync', { collection: 'curriculum' });
           }
         } else {
-          window.db.collection('learning_content').doc('academy_curriculum').set(JSON.parse(JSON.stringify(DEFAULT_CURRICULUM))).catch(function () {});
+          window.db.collection('learning_content').doc('academy_curriculum').set(def).catch(function () {});
         }
       }, function (err) { console.warn('Academy curriculum sync note:', err && err.message); });
 
