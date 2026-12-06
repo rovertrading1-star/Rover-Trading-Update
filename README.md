@@ -6,7 +6,7 @@ Rover Trading is a modern, responsive trading academy web application. The live 
 
 A full video learning course built into the student portal, for **paid-up students only**:
 
-- **Video lessons** — `academy.html`: 4 chapters × 3 lessons aligned with the Master Curriculum handbook. Admin uploads lesson videos (MP4/WebM) in **Admin Center → Video Course Manager**; videos stream from Firebase Storage to all paid students. YouTube links and direct video URLs are also supported per lesson. If Firebase Storage is not enabled yet, uploads fall back to device-local IndexedDB (preview only) and the admin UI warns about it.
+- **Video lessons** — `academy.html`: 4 chapters × 5 lessons (20 video lessons, 60 quiz questions) aligned with the Master Curriculum handbook. Admin uploads lesson videos (MP4/WebM) in **Admin Center → Video Course Manager**; videos stream from Firebase Storage to all paid students. YouTube links and direct video URLs are also supported per lesson. If Firebase Storage is not enabled yet, uploads fall back to device-local IndexedDB (preview only) and the admin UI warns about it.
 - **Progress tracking** — a lesson completes when the video is watched (≥85% auto-tracked, or marked manually) **and** the quiz is passed (≥60%). Per-chapter and overall percentages appear in the academy, the student dashboard, and the admin progress overview.
 - **Quizzes** — 3 auto-marked questions per lesson with explanations, best-score tracking and unlimited retakes. Fully editable in the admin quiz editor.
 - **Practical tasks** — every lesson has a chart-markup/written exercise. Students submit text + screenshot (auto-compressed); the instructor approves or requests revision with feedback in **Admin Center → Tasks & Journal Review**.
