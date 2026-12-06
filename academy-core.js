@@ -56,7 +56,7 @@
 
   // ----------------------------------------------------------
   // DEFAULT CURRICULUM — aligned with the Rover Master Handbook
-  // 4 chapters x 3 lessons. Admin can edit everything in the portal.
+  // 4 chapters x 5 lessons (20 lessons). Admin can edit everything in the portal.
   // videoType: 'none' | 'url' | 'youtube' | 'storage' | 'local'
   // ----------------------------------------------------------
   var DEFAULT_CURRICULUM = {
@@ -106,6 +106,30 @@
               { q: 'Entering during expansion usually means…', options: ['The best risk-to-reward', 'Chasing price with poor invalidation placement', 'Guaranteed profit', 'Lower spreads'], answer: 1, explain: 'Chasing expansion forces wide stops and poor R:R — the classic retail mistake.' }
             ],
             task: { title: 'Cycle Phase Hunt', instructions: 'On a Daily or 4H chart find one clear example of each phase: expansion, retracement, consolidation and reversal. Screenshot the chart with all four phases labelled, and note which phase the market is in RIGHT NOW.', requireScreenshot: true }
+          },
+          {
+            id: 'l1_4', title: 'Support & Resistance — Drawing Levels That Repeat',
+            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Structural levels, retests and the discipline of waiting for price to come back to you.',
+            notes: '<h3>What is a level?</h3><ul><li><strong>Support:</strong> a price zone where demand has historically absorbed selling. <strong>Resistance:</strong> where supply has historically absorbed buying.</li><li>Levels are drawn from <strong>multiple touching swing points</strong>, not from single wicks — the more touches, the stronger the level.</li><li>A level only earns your attention once price <strong>retests</strong> it. Markets return to levels repeatedly; banks do not leave money on tables.</li></ul><h3>Retest discipline</h3><ul><li>Never pre-place orders on a level — wait for price to return and <em>react</em> (bounce, break, or sweep).</li><li>A level strengthens with each retest, and with structure alignment (BOS, order block or FVG overlap).</li></ul>',
+            quiz: [
+              { q: 'A strong support/resistance level is drawn from…', options: ['A single wick touch', 'Multiple touching swing points', 'The day\'s open price', 'The spread size'], answer: 1, explain: 'Repeated touches prove the market respects that zone — one touch is just a coincidence.' },
+              { q: 'Before trading a level, you should…', options: ['Place pending orders immediately', 'Wait for price to return and react at the level', 'Wait for a news event', 'Skip the chart'], answer: 1, explain: 'Price must return and react — a level without a retest is just a guess.' },
+              { q: 'The strongest levels usually…', options: ['Have no history', 'Overlap structure, liquidity and imbalance', 'Only appear on 1M charts', 'Are drawn from news headlines'], answer: 1, explain: 'Convergence of structure, liquidity and imbalance makes a level magnetic for price.' }
+            ],
+            task: { title: 'Level Mapping', instructions: 'On a 1H or 4H chart, draw 3 support and 3 resistance levels from multiple touching swing points. Mark which levels have already been retested. Screenshot the chart, and state which level you would trade next and why.', requireScreenshot: true }
+          },
+          {
+            id: 'l1_5', title: 'Higher-Timeframe Context — The Direction That Governs Every Trade',
+            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Top-down analysis: how the Daily and 4H bias filters every lower-timeframe setup.',
+            notes: '<h3>Top-down workflow</h3><ol><li>Start on the <strong>Daily</strong>: direction, major liquidity pools and key levels.</li><li>Drop to the <strong>4H</strong>: where is price within that bias right now — expansion, retracement or consolidation?</li><li>Only then go to the <strong>1H/15M</strong> to find checklist setups <em>with</em> the HTF bias.</li></ol><h3>Why context beats signal</h3><ul><li>A perfect LTF setup against the HTF bias is still a losing trade.</li><li>The bias is your filter: aligned = tradeable setups; against = no trade or expert fade only.</li><li>Write the HTF bias into your pre-market plan every single day.</li></ul>',
+            quiz: [
+              { q: 'Which timeframe should you analyse FIRST?', options: ['The 1M chart', 'The Daily chart', 'The 5M chart', 'Any chart is fine'], answer: 1, explain: 'Daily context sets the bias that every lower-timeframe setup must obey.' },
+              { q: 'An excellent 15M setup against the Daily bias is…', options: ['Always a winner', 'A trade to skip until the bias aligns', 'A signal to trade bigger', 'Irrelevant to the plan'], answer: 1, explain: 'Bias filters setups: fighting the HTF direction is fighting the odds.' },
+              { q: 'The HTF bias belongs in…', options: ['Your pre-market plan', 'Only your broker notes', 'Your emotional log', 'Nowhere — it is optional'], answer: 0, explain: 'Bias is written down daily so decisions in the session stay objective.' }
+            ],
+            task: { title: 'Context Filter Drill', instructions: 'Take 3 setups from the last 3 days on your demo (or reconstruct them from screenshots). Label the Daily bias for each and state whether the setup passed or failed the HTF filter, and what happened next. Screenshot the charts with bias annotations.', requireScreenshot: true }
           }
         ]
       },
@@ -149,6 +173,30 @@
               { q: 'The A+ Rover setup sequence is…', options: ['Enter at market open, hope, hold', 'Liquidity sweep → CHoCH → return into OB/FVG → execute', 'Buy every dip', 'Trade against the Daily bias'], answer: 1, explain: 'Sweep + character change + refined zone = the full institutional narrative.' }
             ],
             task: { title: 'FVG Field Work', instructions: 'Mark two Fair Value Gaps on a 15M+ chart: one that has already been rebalanced (filled) and one still open. Screenshot both, and note whether price reacted when it tapped the filled gap.', requireScreenshot: true }
+          },
+          {
+            id: 'l2_4', title: 'Trendlines & Channels — Maps of Supply and Demand',
+            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Draw trendlines that actually mean something: swing connections, retests and channel breaks.',
+            notes: '<h3>What a trendline is</h3><ul><li>A trendline connects <strong>multiple swing highs or lows</strong> on the same timeframe — it is a visual representation of a supply or demand slope.</li><li>Connect swing <strong>closes</strong>, not wicks, unless price reacted from the wick.</li><li>A trendline is only valid after <strong>two touches</strong>; a third successful retest confirms it.</li></ul><h3>Trading with trendlines</h3><ul><li>In an uptrend, the trendline (demand) acts as support — buy retests that hold with LTF confirmation.</li><li>A clean <strong>body close</strong> through the line signals slope failure — the channel is broken.</li><li>Channels show where expansion is exhausting: the upper channel line = the target zone for longs.</li></ul>',
+            quiz: [
+              { q: 'A trendline connects…', options: ['Random candles of any colour', 'Multiple swing highs or lows of the same timeframe', 'The high and low of one candle', 'Only the closes of green candles'], answer: 1, explain: 'Swing-point connections show the slope of supply or demand over time.' },
+              { q: 'A trendline is treated as confirmed after…', options: ['One touch', 'Two touches (a third retest strengthens it)', 'Five wick touches', 'A news event'], answer: 1, explain: 'Two connections prove market respect; the third retest is the confirmation test.' },
+              { q: 'A trendline break is confirmed when…', options: ['A wick pokes through', 'Price closes through the line with body', 'The colour changes once', 'The spread widens'], answer: 1, explain: 'Only a body close through the line invalidates the slope — wicks are noise.' }
+            ],
+            task: { title: 'Trendline Drawing Drill', instructions: 'On a 1H chart draw one uptrend and one downtrend trendline, each connecting at least 2 swing points. Mark every retest of each line. Screenshot and state whether each line still holds or has broken, with evidence.', requireScreenshot: true }
+          },
+          {
+            id: 'l2_5', title: 'Volume & Momentum — Confirming Supply and Demand Moves',
+            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Use volume and momentum to confirm which supply/demand moves are real and which are noise.',
+            notes: '<h3>Volume confirms the move</h3><ul><li><strong>Displacement with high volume</strong> = institutional participation; low volume displacement is weak and often reversed.</li><li>Volume should <strong>expand in the direction of the trend</strong> and contract during retracements — this is healthy structure.</li><li>A retracement on rising volume against the trend is a warning of trend weakness.</li></ul><h3>Momentum check</h3><ul><li>Compare the strength of each displacement leg: a weaker push to the same zone means momentum is fading.</li><li>Use momentum to filter FVGs/OBs: trade zones supported by expanding volume in the intended direction.</li><li>Volume is confirmation, never the entry trigger itself — structure still rules.</li></ul>',
+            quiz: [
+              { q: 'A displacement on LOW volume is…', options: ['Strong institutional participation', 'A weak move likely to reverse or fade', 'Always a breakout', 'Irrelevant to price'], answer: 1, explain: 'Without volume, the move lacks participation and frequently fails.' },
+              { q: 'Healthy trend volume looks like…', options: ['Expanding volume with the trend, contracting on retracements', 'Constant volume every candle', 'Volume only on red candles', 'No volume at all'], answer: 0, explain: 'Energy in the direction of the move and rest during pullbacks = sustainable structure.' },
+              { q: 'Volume should be used as…', options: ['The entry trigger itself', 'Confirmation alongside structural analysis', 'A stop-loss level', 'A trade-size calculator'], answer: 1, explain: 'Volume confirms or warns — the checklist and structure still decide.' }
+            ],
+            task: { title: 'Volume Confirmation Audit', instructions: 'Review three recent swings on your chart. For each: label whether volume expanded with the move or not, and state whether volume confirms or contradicts the structural read. Screenshot with volume annotations.', requireScreenshot: true }
           }
         ]
       },
@@ -192,6 +240,30 @@
               { q: '"Emotional capital" refers to…', options: ['Money in the broker', 'Your mental state, discipline and decision quality', 'Bonus credit', 'Margin level'], answer: 1, explain: 'Tilted traders make oversized, rule-breaking decisions. The daily limit protects the mind first.' }
             ],
             task: { title: 'Your Personal Risk Constitution', instructions: 'Write your own 5-rule risk constitution for your demo account (max risk per trade, daily loss limit, max open trades, when you stop for the week, and one rule for emotional control). These rules will govern your Trading Journal submissions.', requireScreenshot: false }
+          },
+          {
+            id: 'l3_4', title: 'Leverage, Margin & Trading Costs — The Hidden Drains',
+            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'How leverage magnifies risk, how costs compound, and why sizing beats leverage every time.',
+            notes: '<h3>Leverage is a multiplier, not a strategy</h3><ul><li>Leverage multiplies <strong>both gains and losses</strong> — 100:1 on a full 1%-risk position does not increase risk, but it tempts you to size up.</li><li>Margin keeps a small slice of equity as collateral; a deep adverse move triggers a margin call long before your stop is hit if position size is wrong.</li><li>With correct 1–2% sizing, leverage is harmless — the danger is always <strong>position sizing</strong>, not the leverage number itself.</li></ul><h3>The cost drag</h3><ul><li><strong>Spread + commission + swap</strong> are charged on every trade — they are a real, repeating cost.</li><li>High-frequency overtrading turns small costs into a monthly bleed; a low-frequency plan keeps costs proportional to edge.</li><li>Always know your round-trip cost per lot before entering.</li></ul>',
+            quiz: [
+              { q: 'Leverage magnifies…', options: ['Only gains', 'Both gains and losses equally', 'Only your margin', 'Only the spread'], answer: 1, explain: 'Leverage scales every outcome — it is neutral, the sizing decision is not.' },
+              { q: 'A margin call is triggered by…', options: ['A winning trade', 'A deep adverse move depleting required margin', 'The daily circuit breaker', 'The economic calendar'], answer: 1, explain: 'Losses shrink free margin; once collateral is insufficient, the broker closes positions.' },
+              { q: 'The hidden cost drag consists of…', options: ['Only the spread', 'Spread, commission and swap on every trade', 'Only overnight fees', 'Only deposit fees'], answer: 1, explain: 'Every round trip pays spread + commission + swap — overtrading multiplies these costs.' }
+            ],
+            task: { title: 'Cost Awareness Check', instructions: 'Check your JustMarkets demo account for the current spread, commission and swap cost on one major pair. Calculate the round-trip cost for a 0.10 lot trade. State whether your average winning move covers it, and write one rule in your constitution about trade frequency to control costs.', requireScreenshot: false }
+          },
+          {
+            id: 'l3_5', title: 'Building an Edge — Expectancy, Sample Size & Consistency',
+            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'What makes a strategy profitable over the long run: positive expectancy and enough trades to prove it.',
+            notes: '<h3>Expectancy</h3><p><strong>Expectancy = (Win% × Avg Win) − (Loss% × Avg Loss)</strong> in R multiples. A positive expectancy over a large sample is an edge.</p><ul><li>At 1:3 R:R and a 35% win rate, expectancy is positive: 0.35×3 − 0.65×1 = +0.4R per trade.</li><li>Negative expectancy means losing on average — no amount of effort fixes a negative edge.</li></ul><h3>Sample size matters</h3><ul><li>Short samples are luck; <strong>100+ executed trades</strong> start to reveal whether your process has a real edge.</li><li>Consistency of <em>execution</em> (following the checklist) is what you can control — outcomes will vary.</li><li>Judge the academy path on process stats in your Trading Journal: win rate, R:R realised, expectancy, drawdown — all tracked weekly.</li></ul>',
+            quiz: [
+              { q: 'Expectancy is calculated as…', options: ['(Win% × Avg Win) − (Loss% × Avg Loss)', 'Total P/L only', 'Profit factor alone', 'Number of trades × R:R'], answer: 0, explain: 'It combines win rate with average win and loss sizes in R multiples.' },
+              { q: 'At 1:3 R:R and a 35% win rate, the expectancy is…', options: ['Negative', 'Positive (+0.4R)', 'Exactly zero', 'Impossible to know'], answer: 1, explain: '0.35×3 − 0.65×1 = +0.4R — profitable even while losing most trades.' },
+              { q: 'A meaningful sample to judge an edge is roughly…', options: ['5 trades', '10–20 trades', '100+ executed trades', '1000 trades minimum always'], answer: 2, explain: 'Small samples are noise; 100+ trades of consistent execution reveal real expectancy.' }
+            ],
+            task: { title: 'Expectancy Calculation', instructions: 'Calculate the expectancy in R for: (a) 40% win rate, 1:3 R:R. (b) 55% win rate, 1:1 R:R. (c) 30% win rate, 1:2 R:R. State which setup has the best expectancy and whether each is a positive edge. Attach your working.', requireScreenshot: false }
           }
         ]
       },
@@ -235,6 +307,30 @@
               { q: 'Professional consistency means being paid for…', options: ['Each winning trade', 'Correctly executed process over a large sample', 'Screen time', 'Number of trades per day'], answer: 1, explain: 'Edge plays out over hundreds of trades; the process is the product.' }
             ],
             task: { title: 'Emotional Audit', instructions: 'Describe one emotional mistake you have made on your demo account (revenge trade, FOMO entry, moved stop, overtrading…). Explain what triggered it, what it cost, and write the exact rule you are adding to your Risk Constitution to prevent it.', requireScreenshot: false }
+          },
+          {
+            id: 'l4_4', title: 'The Trading Plan Document — Written Before the Market Opens',
+            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'A written plan turns your knowledge into rules: markets, bias, setups, risk and execution.',
+            notes: '<h3>What a trading plan contains</h3><ol><li><strong>Markets & sessions:</strong> which pairs you trade and which sessions (e.g. London + New York).</li><li><strong>Bias rules:</strong> how you define the HTF direction and when you trade with or against it.</li><li><strong>Setup criteria:</strong> the exact checklist conditions that trigger an entry (sweep, CHoCH, zone).</li><li><strong>Risk rules:</strong> 1–2% per trade, 1:2.5 minimum R:R, daily circuit breaker, weekly review.</li><li><strong>Execution rules:</strong> entry, stop placement, targets, and what you do if a trade is stopped or price stalls.</li></ol><h3>The rule</h3><p>A plan written before the session is the contract with yourself. Trades not in the plan are not trades — they are impulses.</p>',
+            quiz: [
+              { q: 'A trading plan should define…', options: ['Only your profit target', 'Markets, bias, setup criteria, risk and execution rules', 'Your broker\'s margin rate', 'The economic calendar only'], answer: 1, explain: 'The plan is the full rulebook — every trading decision is pre-decided.' },
+              { q: 'A trade that is not part of your plan is…', options: ['Fine if it looks good', 'An impulse, not a trade', 'A discounted trade', 'A free trade'], answer: 1, explain: 'Unplanned trades are impulses — the main source of discipline failures.' },
+              { q: 'Risk rules in a plan include…', options: ['1–2% per trade and the daily circuit breaker', 'Only the take-profit', 'Leverage only', 'No rules — it is a demo'], answer: 0, explain: 'Position sizing, R:R and daily limits are the non-negotiable core.' }
+            ],
+            task: { title: 'Your Trading Plan Document', instructions: 'Write a one-page trading plan for your demo account following the 5 sections (markets, bias rules, setup criteria, risk rules, execution rules). Attach it (screenshot or typed), and state the single rule you find hardest to follow in practice.', requireScreenshot: false }
+          },
+          {
+            id: 'l4_5', title: 'From Demo to Mastery — Review, Consistency & the Readiness Checklist',
+            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'The final stretch: weekly review discipline and the checklist that proves demo readiness.',
+            notes: '<h3>The weekly review ritual</h3><ul><li>Every week, review your journal: trades taken, setups followed or missed, mistakes repeated, and stats (win rate, expectancy, drawdown).</li><li>Ask two questions per mistake: <strong>what did I do</strong>, and <strong>what rule prevents it</strong>?</li><li>Weekly improvement is measured in process, not in P/L — a bad week with perfect execution is a good week.</li></ul><h3>Demo readiness checklist</h3><ol><li>All 20 video lessons completed (watched + quiz passed).</li><li>All practical tasks submitted and approved.</li><li>4+ consecutive submitted journal weeks with executed checklist setups.</li><li>No breach of the daily circuit breaker for 4+ weeks.</li><li>Positive expectancy over your sample — demonstrated in the stats.</li></ol><p>No student moves to real-money trading without the instructor confirming this checklist.</p>',
+            quiz: [
+              { q: 'The weekly review should measure…', options: ['P/L only', 'Process: setups followed, mistakes repeated, stats, drawdown', 'Screen time', 'Number of trades only'], answer: 1, explain: 'Process stats reveal edge and discipline; P/L alone is too short-term.' },
+              { q: 'A bad-week trader with perfect execution is…', options: ['Failing', 'Actually succeeding on process', 'Revenge-trading', 'Overtrading'], answer: 1, explain: 'You are graded on the plan you execute, not on a single week\'s P/L.' },
+              { q: 'Demo readiness requires…', options: ['A big profit in one week', 'All lessons, tasks, journal weeks, no circuit-breaker breaches and positive expectancy', 'Just a passing quiz', 'A funded real account'], answer: 1, explain: 'The checklist is the gate — the instructor confirms it before real-money trading.' }
+            ],
+            task: { title: 'Readiness Self-Assessment', instructions: 'Complete the demo readiness checklist for yourself: list each of the 5 items and state your current status (done / in progress / not started) with evidence from your journal stats. Attach your honest self-assessment.', requireScreenshot: false }
           }
         ]
       }
