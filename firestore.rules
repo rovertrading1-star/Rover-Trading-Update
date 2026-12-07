@@ -134,5 +134,13 @@ service cloud.firestore {
     match /partner_accounts/{userId} {
       allow read, write: if true;
     }
+
+    // Video Academy: per-lesson video metadata and chunked video uploads
+    match /academy_videos/{videoId} {
+      allow read, write: if isValidId(videoId);
+      match /chunks/{chunkId} {
+        allow read, write: if isValidId(videoId) && isValidId(chunkId);
+      }
+    }
   }
 }

@@ -12,8 +12,14 @@
     quizAnswers: {},   // questionIndex -> optionIndex (current attempt)
     quizSubmitted: false,
     videoObjectUrl: null,
+    currentVideoSig: null,
     watchHandler: null
   };
+
+  function videoSig(lesson) {
+    if (!lesson) return '';
+    return [lesson.id, lesson.videoType || 'none', lesson.videoUrl || '', lesson.videoDocId || '', lesson.videoKey || '', lesson.videoUpdatedAt || ''].join('|');
+  }
 
   function $(id) { return document.getElementById(id); }
 
@@ -64,7 +70,7 @@
 
     window.addEventListener('roverAcademySync', function (e) {
       var col = e.detail && e.detail.collection;
-      if (col === 'curriculum') { renderSidebar(); selectLesson(state.lessonId, true); }
+      if (col === 'curriculum') { renderSidebar(); selectLesson(state.lessonId, true, true); }
       if (col === 'progress' || col === 'submissions') { renderSidebar(); renderOverall(); renderTask(); renderWatchState(); renderCompleteBadge(); }
     });
   }
@@ -114,12 +120,15 @@
   }
 
   // ---------------- lesson rendering ----------------
-  function selectLesson(lessonId, keepPane) {
+  function selectLesson(lessonId, keepPane, fromSync) {
     var found = C.getLesson(lessonId);
     if (!found) return;
+    var lessonChanged = state.lessonId !== lessonId;
     state.lessonId = lessonId;
-    state.quizAnswers = {};
-    state.quizSubmitted = false;
+    if (!fromSync || lessonChanged) {
+      state.quizAnswers = {};
+      state.quizSubmitted = false;
+    }
     try { window.history.replaceState(null, '', 'academy.html?lesson=' + lessonId); } catch (e) {}
 
     $('lessonChapterBadge').textContent = 'Chapter ' + String(found.chapter.number).padStart(2, '0') + ' • ' + found.chapter.title;
@@ -128,9 +137,14 @@
     $('notesBody').innerHTML = found.lesson.notes || '<p>No notes published for this lesson yet.</p>';
 
     renderCompleteBadge();
-    renderVideo(found.lesson);
+    var nextSig = videoSig(found.lesson);
+    if (!fromSync || lessonChanged || state.currentVideoSig !== nextSig) {
+      renderVideo(found.lesson);
+    }
     renderWatchState();
-    renderQuiz();
+    if (!fromSync || lessonChanged || (!state.quizSubmitted && Object.keys(state.quizAnswers).length === 0)) {
+      renderQuiz();
+    }
     renderTask();
     renderSidebar();
     if (!keepPane) showPane('notes');
@@ -139,7 +153,7 @@
     var idx = all.findIndex(function (x) { return x.lesson.id === lessonId; });
     $('btnPrevLesson').disabled = idx <= 0;
     $('btnNextLesson').disabled = idx >= all.length - 1;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!fromSync) window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   function renderCompleteBadge() {
@@ -175,13 +189,25 @@
 
   function renderVideo(lesson) {
     cleanupVideo();
-    $('videoEmpty').style.display = 'flex';
+    state.currentVideoSig = videoSig(lesson);
+    var emptyEl = $('videoEmpty');
+    if (lesson && lesson.videoType === 'firestore') {
+      emptyEl.innerHTML = '<div class="big">☁</div><strong>Loading lesson video from Firestore…</strong><span style="font-size:12.5px">Syncing video playback for your session.</span>';
+    } else {
+      emptyEl.innerHTML = '<div class="big">🎬</div><strong>Lesson video coming soon</strong><span style="font-size:12.5px">Your instructor will upload this lesson\'s recording here. Study the lesson notes below in the meantime.</span>';
+    }
+    emptyEl.style.display = 'flex';
     $('videoLocalNote').style.display = 'none';
     var forLesson = lesson.id;
     C.resolveVideo(lesson).then(function (res) {
       if (state.lessonId !== forLesson) return; // user moved on
-      if (!res) return;
-      $('videoEmpty').style.display = 'none';
+      if (!res) {
+        if (lesson && lesson.videoType && lesson.videoType !== 'none') {
+          emptyEl.innerHTML = '<div class="big">⚠</div><strong>Video could not be loaded</strong><span style="font-size:12.5px">Please check your connection and refresh the page.</span>';
+        }
+        return;
+      }
+      emptyEl.style.display = 'none';
       var shell = $('videoShell');
       if (res.kind === 'youtube') {
         var f = document.createElement('iframe');
@@ -195,8 +221,10 @@
         v.controlsList = 'nodownload';
         v.playsInline = true;
         v.src = res.src;
-        if (res.localOnly) {
+        if (res.isObjectUrl || res.localOnly) {
           state.videoObjectUrl = res.src;
+        }
+        if (res.localOnly) {
           $('videoLocalNote').style.display = 'block';
         }
         v.addEventListener('timeupdate', function () {

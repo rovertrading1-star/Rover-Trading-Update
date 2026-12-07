@@ -84,12 +84,24 @@ window.RoverStorage = {
     try {
       const r = storageRef(storageInstance, path);
       const task = uploadBytesResumable(r, file, { contentType: file.type || 'video/mp4' });
+      let started = false;
+      const stallTimer = setTimeout(() => {
+        if (!started) {
+          try { task.cancel(); } catch (e) {}
+          reject(new Error('storage-timeout'));
+        }
+      }, 4500);
       task.on('state_changed',
         (snap) => {
+          if (snap.bytesTransferred > 0) {
+            started = true;
+            clearTimeout(stallTimer);
+          }
           if (onProgress && snap.totalBytes) onProgress(snap.bytesTransferred / snap.totalBytes);
         },
-        (err) => reject(err),
+        (err) => { clearTimeout(stallTimer); reject(err); },
         async () => {
+          clearTimeout(stallTimer);
           try {
             const url = await getDownloadURL(task.snapshot.ref);
             resolve({ url, path });
@@ -1774,31 +1786,42 @@ export const RoverStore = {
 
 window.RoverStore = RoverStore;
 
-// Universal db wrapper for all HTML pages
-window.db = {
-  collection: (colName) => ({
-    doc: (docId) => ({
-      get: () => getDoc(doc(firestoreDb, colName, docId)),
-      set: (data, opts) => setDoc(doc(firestoreDb, colName, docId), data, opts || {}),
-      update: (data) => setDoc(doc(firestoreDb, colName, docId), data, { merge: true }),
-      delete: () => deleteDoc(doc(firestoreDb, colName, docId)),
-      onSnapshot: (onNext, onError) => onSnapshot(doc(firestoreDb, colName, docId), onNext, onError)
-    }),
+// Universal db wrapper for all HTML pages (supports subcollections)
+function makeDocRef(segments) {
+  const ref = doc(firestoreDb, ...segments);
+  return {
+    get: () => getDoc(ref),
+    set: (data, opts) => setDoc(ref, data, opts || {}),
+    update: (data) => setDoc(ref, data, { merge: true }),
+    delete: () => deleteDoc(ref),
+    onSnapshot: (onNext, onError) => onSnapshot(ref, onNext, onError),
+    collection: (subColName) => makeCollectionRef([...segments, subColName])
+  };
+}
+
+function makeCollectionRef(segments) {
+  const colRef = collection(firestoreDb, ...segments);
+  return {
+    doc: (docId) => makeDocRef([...segments, docId]),
     add: async (data) => {
       const id = 'doc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
-      await setDoc(doc(firestoreDb, colName, id), data);
+      await setDoc(doc(firestoreDb, ...segments, id), data);
       return { id };
     },
-    get: () => getDocs(collection(firestoreDb, colName)),
+    get: () => getDocs(colRef),
     where: (field, op, val) => ({
-      get: () => getDocs(query(collection(firestoreDb, colName), where(field, op, val))),
-      onSnapshot: (onNext, onError) => onSnapshot(query(collection(firestoreDb, colName), where(field, op, val)), onNext, onError)
+      get: () => getDocs(query(colRef, where(field, op, val))),
+      onSnapshot: (onNext, onError) => onSnapshot(query(colRef, where(field, op, val)), onNext, onError)
     }),
-    limit: (n) => ({
-      get: () => getDocs(collection(firestoreDb, colName))
+    limit: () => ({
+      get: () => getDocs(colRef)
     }),
-    onSnapshot: (onNext, onError) => onSnapshot(collection(firestoreDb, colName), onNext, onError)
-  })
+    onSnapshot: (onNext, onError) => onSnapshot(colRef, onNext, onError)
+  };
+}
+
+window.db = {
+  collection: (colName) => makeCollectionRef([colName])
 };
 
 if (!authInstance.signInWithPopup) {

@@ -18,6 +18,7 @@
 
   function videoBadge(l) {
     if (!l.videoType || l.videoType === 'none') return '<span class="badge badge-warn">No video yet</span>';
+    if (l.videoType === 'firestore') return '<span class="badge badge-ok">☁ Firestore synced</span>';
     if (l.videoType === 'storage') return '<span class="badge badge-ok">☁ Cloud video</span>';
     if (l.videoType === 'youtube') return '<span class="badge badge-ok">▶ YouTube</span>';
     if (l.videoType === 'url') return '<span class="badge badge-ok">▶ Video URL</span>';
@@ -28,12 +29,7 @@
   function renderStorageNote() {
     var el = $('courseStorageNote');
     if (!el) return;
-    var cloud = window.RoverStorage && window.RoverStorage.available();
-    if (cloud) {
-      el.innerHTML = '☁ <strong style="color:#fff">Video uploads:</strong> files are uploaded to Firebase Storage and streamed to all paid students. If your Firebase project\'s Storage bucket is not enabled yet, uploads automatically fall back to <strong style="color:var(--warn)">this device only</strong> — enable Storage in the Firebase console (Blaze plan) for cross-device streaming. You can also paste YouTube/direct video URLs below each lesson.';
-    } else {
-      el.innerHTML = '⚠ <strong style="color:var(--warn)">Firebase Storage unavailable.</strong> Uploaded videos will be stored on this device only (preview mode). Enable Firebase Storage for your project so all students can stream lessons, or paste YouTube/direct video URLs.';
-    }
+    el.innerHTML = '☁ <strong style="color:#fff">Firestore Video Sync:</strong> Uploaded lesson videos (up to 50 MB) are automatically synced to Cloud Firestore so all paid students can stream them from any device. You can also paste YouTube or direct MP4 URLs below each lesson.';
   }
 
   function renderCourseManager() {
@@ -42,16 +38,16 @@
     if (!wrap) return;
     var curr = C.getCurriculum();
     wrap.innerHTML = curr.chapters.map(function (ch) {
-      var rows = ch.lessons.map(function (l) {
+      var rows = ch.lessons.map(function (l, idx) {
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px;background:var(--card-2);flex-wrap:wrap;">' +
-          '<div style="flex:1;min-width:220px;"><strong style="font-size:13.5px;color:#fff;">' + C.esc(l.title) + '</strong>' +
+          '<div style="flex:1;min-width:220px;"><strong style="font-size:13.5px;color:#fff;"><span style="color:var(--green);margin-right:6px;">Video ' + (idx + 1) + ':</span>' + C.esc(l.title) + '</strong>' +
           '<div style="font-size:11.5px;color:var(--muted);">' + (l.duration || '—') + ' min • ' + ((l.quiz || []).length) + ' quiz questions • task: ' + C.esc((l.task && l.task.title) || 'none') + '</div></div>' +
           '<div style="display:flex;gap:8px;align-items:center;">' + videoBadge(l) +
           '<button class="btn-action btn-green" style="font-size:12px;" onclick="AcademyAdmin.openEditor(\'' + l.id + '\')">✏ Edit / upload</button></div>' +
         '</div>';
       }).join('');
       return '<div style="margin-bottom:20px;">' +
-        '<h3 style="font-size:15px;margin-bottom:10px;">Chapter ' + String(ch.number).padStart(2, '0') + ' — ' + C.esc(ch.title) + '</h3>' + rows + '</div>';
+        '<h3 style="font-size:15px;margin-bottom:10px;">Chapter ' + String(ch.number).padStart(2, '0') + ' — ' + C.esc(ch.title) + ' <span style="font-size:12px;color:var(--green);font-weight:700;margin-left:6px;">(' + ch.lessons.length + ' videos)</span></h3>' + rows + '</div>';
     }).join('');
   }
 
@@ -86,7 +82,9 @@
     if (!l.videoType || l.videoType === 'none') {
       el.innerHTML = 'Current: <strong style="color:var(--warn)">no video</strong> — students see a "coming soon" placeholder.';
     } else if (l.videoType === 'local') {
-      el.innerHTML = 'Current: <strong style="color:var(--warn)">' + C.esc(l.videoName || 'video') + '</strong> stored on THIS DEVICE only (' + fmtSize(l.videoSize) + '). Re-upload after enabling Firebase Storage so all students can watch.';
+      el.innerHTML = 'Current: <strong style="color:var(--warn)">' + C.esc(l.videoName || 'video') + '</strong> stored on THIS DEVICE only (' + fmtSize(l.videoSize) + '). Re-upload while online to sync to Firestore.';
+    } else if (l.videoType === 'firestore') {
+      el.innerHTML = 'Current: <strong style="color:var(--green)">' + C.esc(l.videoName || 'video') + '</strong> (synced to Firestore' + (l.videoSize ? ', ' + fmtSize(l.videoSize) : '') + ') — visible to all paid students.';
     } else {
       el.innerHTML = 'Current: <strong style="color:var(--green)">' + C.esc(l.videoName || l.videoUrl || 'video') + '</strong> (' + l.videoType + (l.videoSize ? ', ' + fmtSize(l.videoSize) : '') + ') — visible to all paid students.';
     }
@@ -108,23 +106,28 @@
     var file = $('edVideoFile').files && $('edVideoFile').files[0];
     if (!file) { C.toast('warning', 'Choose a video file', 'Select an MP4/WebM file first.'); return; }
     var btn = $('btnUploadVideo');
-    btn.disabled = true; btn.textContent = 'Uploading…';
+    btn.disabled = true; btn.textContent = 'Syncing to Firestore…';
     $('edUploadProgressWrap').style.display = 'block';
     $('edUploadBar').style.width = '0%';
+    $('edUploadPct').textContent = '0%';
     var lessonId = editingLessonId;
+    var oldLesson = (C.getLesson(lessonId) || {}).lesson;
     C.uploadLessonVideo(file, lessonId, function (p) {
       var pct = Math.round(p * 100);
       $('edUploadBar').style.width = pct + '%';
       $('edUploadPct').textContent = pct + '%';
     }).then(function (meta) {
-      return C.getLesson(lessonId) && C.removeLessonVideo(C.getLesson(lessonId).lesson).then(function () {
-        return C.updateLesson(lessonId, meta);
+      return C.updateLesson(lessonId, meta).then(function () {
+        if (oldLesson && oldLesson.videoType && oldLesson.videoType !== 'none' &&
+            (oldLesson.videoDocId !== meta.videoDocId || oldLesson.videoPath !== meta.videoPath || oldLesson.videoKey !== meta.videoKey)) {
+          return C.removeLessonVideo(oldLesson);
+        }
       });
     }).then(function () {
       if (meta_isLocal(lessonId)) {
-        C.toast('warning', 'Stored on this device only', 'Firebase Storage upload failed or is not enabled. Students on other devices will not see this video yet.');
+        C.toast('warning', 'Stored offline on this device', 'Could not reach Firestore. Re-upload when connected to sync across all devices.');
       } else {
-        C.toast('success', 'Video uploaded ☁', 'All paid students can now stream this lesson.');
+        C.toast('success', 'Video synced to Firestore ☁', 'All paid students can now stream this lesson.');
       }
       renderEditorVideoStatus();
       renderCourseManager();
@@ -149,10 +152,22 @@
     }
     if (!confirm('Remove the current video from this lesson?')) return;
     var lessonId = editingLessonId;
-    C.removeLessonVideo(found.lesson).then(function () {
-      return C.updateLesson(lessonId, { videoType: 'none', videoUrl: '', videoKey: '', videoPath: '', videoName: '', videoSize: 0 });
+    var oldLesson = found.lesson;
+    C.updateLesson(lessonId, {
+      videoType: 'none',
+      videoUrl: '',
+      videoKey: '',
+      videoPath: '',
+      videoDocId: '',
+      videoName: '',
+      videoSize: 0,
+      videoMimeType: '',
+      videoChunkCount: 0,
+      videoUpdatedAt: new Date().toISOString()
     }).then(function () {
-      C.toast('success', 'Video removed', 'Students now see the "coming soon" placeholder.');
+      return C.removeLessonVideo(oldLesson);
+    }).then(function () {
+      C.toast('success', 'Video removed', 'Firestore updated and students now see the placeholder.');
       renderEditorVideoStatus();
       renderCourseManager();
     });
@@ -165,10 +180,22 @@
     var isYt = !!C.youtubeId(url);
     var lessonId = editingLessonId;
     var found = C.getLesson(lessonId);
-    C.removeLessonVideo(found.lesson).then(function () {
-      return C.updateLesson(lessonId, { videoType: isYt ? 'youtube' : 'url', videoUrl: url, videoKey: '', videoPath: '', videoName: isYt ? 'YouTube video' : url, videoSize: 0 });
+    var oldLesson = found && found.lesson;
+    C.updateLesson(lessonId, {
+      videoType: isYt ? 'youtube' : 'url',
+      videoUrl: url,
+      videoKey: '',
+      videoPath: '',
+      videoDocId: '',
+      videoName: isYt ? 'YouTube video' : url,
+      videoSize: 0,
+      videoMimeType: '',
+      videoChunkCount: 0,
+      videoUpdatedAt: new Date().toISOString()
     }).then(function () {
-      C.toast('success', 'Video linked ▶', isYt ? 'YouTube embed saved for this lesson.' : 'Direct video URL saved.');
+      if (oldLesson) return C.removeLessonVideo(oldLesson);
+    }).then(function () {
+      C.toast('success', 'Video synced to Firestore ▶', isYt ? 'YouTube embed synced for this lesson.' : 'Direct video URL synced to Firestore.');
       renderEditorVideoStatus();
       renderCourseManager();
     });
@@ -243,9 +270,9 @@
   }
 
   function resetCurriculum() {
-    if (!confirm('Reset the ENTIRE video curriculum to the default 4-chapter course? Uploaded video links, custom questions and tasks will be removed. Student progress is kept.')) return;
+    if (!confirm('Reset the ENTIRE video curriculum to the default 4-chapter course (5 videos per chapter, 20 lessons total)? Uploaded video links, custom questions and tasks will be removed. Student progress is kept.')) return;
     C.resetCurriculum().then(function () {
-      C.toast('success', 'Curriculum reset', 'The default course has been restored.');
+      C.toast('success', 'Curriculum reset', 'The default 20-lesson course has been restored.');
       closeEditor();
       renderCourseManager();
     });

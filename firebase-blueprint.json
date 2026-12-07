@@ -299,6 +299,92 @@
         }
       },
       "required": ["userId", "overallProgress"]
+    },
+    "AcademyVideo": {
+      "title": "AcademyVideo",
+      "description": "Synced Video Academy lesson video metadata and storage/chunk reference",
+      "type": "object",
+      "properties": {
+        "lessonId": {
+          "type": "string",
+          "description": "Curriculum lesson ID (e.g. l1_1)",
+          "maxLength": 64
+        },
+        "chapterId": {
+          "type": "string",
+          "description": "Curriculum chapter ID (e.g. ch1)",
+          "maxLength": 64
+        },
+        "videoDocId": {
+          "type": "string",
+          "description": "Unique upload document ID for chunked Firestore storage",
+          "maxLength": 128
+        },
+        "videoType": {
+          "type": "string",
+          "description": "Source type of the lesson video",
+          "enum": ["none", "firestore", "storage", "youtube", "url"]
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Playable URL for storage, youtube, or direct URL videos",
+          "maxLength": 2000
+        },
+        "videoPath": {
+          "type": "string",
+          "description": "Firebase Storage path when stored in bucket",
+          "maxLength": 500
+        },
+        "videoName": {
+          "type": "string",
+          "description": "Original video filename or display label",
+          "maxLength": 255
+        },
+        "videoSize": {
+          "type": "number",
+          "description": "Video file size in bytes"
+        },
+        "mimeType": {
+          "type": "string",
+          "description": "MIME type of the uploaded video",
+          "maxLength": 100
+        },
+        "chunked": {
+          "type": "boolean",
+          "description": "Whether the binary video payload is stored in Firestore subcollection chunks"
+        },
+        "chunkCount": {
+          "type": "number",
+          "description": "Number of base64 chunks in the chunks subcollection"
+        },
+        "uploadedBy": {
+          "type": "string",
+          "description": "Administrator email or name who uploaded the video",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last video upload or update"
+        }
+      },
+      "required": ["lessonId", "videoType"]
+    },
+    "AcademyVideoChunk": {
+      "title": "AcademyVideoChunk",
+      "description": "Chunked base64 slice of an uploaded lesson video stored in Firestore",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "number",
+          "description": "Zero-based chunk sequence index"
+        },
+        "data": {
+          "type": "string",
+          "description": "Base64-encoded video slice",
+          "maxLength": 600000
+        }
+      },
+      "required": ["index", "data"]
     }
   },
   "firestore": {
@@ -325,6 +411,14 @@
     "/progress_reports/{reportId}": {
       "schema": "ProgressReport",
       "description": "Student progress tracking and evaluations"
+    },
+    "/academy_videos/{videoId}": {
+      "schema": "AcademyVideo",
+      "description": "Per-lesson synced video metadata and upload records"
+    },
+    "/academy_videos/{videoId}/chunks/{chunkId}": {
+      "schema": "AcademyVideoChunk",
+      "description": "Chunked video binary slices synced to Firestore"
     }
   }
 }

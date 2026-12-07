@@ -4,7 +4,8 @@
 // Handles: curriculum, lesson progress, quizzes, task submissions,
 //          demo trading journal, JustMarkets partner linking, media.
 // Cloud: Firestore (via window.db) with localStorage mirror fallback.
-// Videos: Firebase Storage when available, IndexedDB device fallback.
+// Videos: Synced to Firestore (academy_videos + chunked payload / Storage)
+//         with IndexedDB local cache for fast replay.
 // ==========================================================
 (function () {
   'use strict';
@@ -56,12 +57,11 @@
 
   // ----------------------------------------------------------
   // DEFAULT CURRICULUM — aligned with the Rover Master Handbook
-  // 4 chapters x 5 lessons (20 lessons). Admin can edit everything in the portal.
-  // videoType: 'none' | 'url' | 'youtube' | 'storage' | 'local'
+  // 4 chapters x 5 lessons (20 lessons total). Admin can edit everything in the portal.
+  // videoType: 'none' | 'url' | 'youtube' | 'storage' | 'firestore' | 'local'
   // ----------------------------------------------------------
   var DEFAULT_CURRICULUM = {
     id: 'academy_curriculum',
-    version: 2,
     title: 'Rover Trading Video Academy',
     subtitle: 'Structured video lessons, quizzes & practical tasks by Lethabo Loate',
     passMark: 60,
@@ -109,28 +109,28 @@
             task: { title: 'Cycle Phase Hunt', instructions: 'On a Daily or 4H chart find one clear example of each phase: expansion, retracement, consolidation and reversal. Screenshot the chart with all four phases labelled, and note which phase the market is in RIGHT NOW.', requireScreenshot: true }
           },
           {
-            id: 'l1_4', title: 'Support & Resistance — Drawing Levels That Repeat',
-            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Structural levels, retests and the discipline of waiting for price to come back to you.',
-            notes: '<h3>What is a level?</h3><ul><li><strong>Support:</strong> a price zone where demand has historically absorbed selling. <strong>Resistance:</strong> where supply has historically absorbed buying.</li><li>Levels are drawn from <strong>multiple touching swing points</strong>, not from single wicks — the more touches, the stronger the level.</li><li>A level only earns your attention once price <strong>retests</strong> it. Markets return to levels repeatedly; banks do not leave money on tables.</li></ul><h3>Retest discipline</h3><ul><li>Never pre-place orders on a level — wait for price to return and <em>react</em> (bounce, break, or sweep).</li><li>A level strengthens with each retest, and with structure alignment (BOS, order block or FVG overlap).</li></ul>',
+            id: 'l1_4', title: 'Multi-Timeframe Alignment — Top-Down Analysis',
+            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Connect Daily/4H bias to 1H key levels and 15M/5M execution without fighting higher-timeframe flow.',
+            notes: '<h3>Top-down hierarchy</h3><ul><li><strong>Daily / 4H:</strong> sets your directional narrative and draws the primary liquidity targets.</li><li><strong>1H:</strong> defines the current dealing range, premium/discount zones and intermediate swing structure.</li><li><strong>15M / 5M:</strong> used strictly for execution confirmation (CHoCH + refined zone) once price taps a higher-timeframe level.</li></ul><h3>Rule of alignment</h3><p>When lower timeframes disagree with the Daily/4H structure, treat the 15M move as a pullback — not a trend reversal — until higher-timeframe structure breaks.</p>',
             quiz: [
-              { q: 'A strong support/resistance level is drawn from…', options: ['A single wick touch', 'Multiple touching swing points', 'The day\'s open price', 'The spread size'], answer: 1, explain: 'Repeated touches prove the market respects that zone — one touch is just a coincidence.' },
-              { q: 'Before trading a level, you should…', options: ['Place pending orders immediately', 'Wait for price to return and react at the level', 'Wait for a news event', 'Skip the chart'], answer: 1, explain: 'Price must return and react — a level without a retest is just a guess.' },
-              { q: 'The strongest levels usually…', options: ['Have no history', 'Overlap structure, liquidity and imbalance', 'Only appear on 1M charts', 'Are drawn from news headlines'], answer: 1, explain: 'Convergence of structure, liquidity and imbalance makes a level magnetic for price.' }
+              { q: 'Which timeframes determine your primary directional bias?', options: ['1M and 5M', 'Daily and 4H', 'Only the 15M chart', 'Tick charts'], answer: 1, explain: 'Daily and 4H structure represent institutional order flow and keep you aligned with the dominant trend.' },
+              { q: 'The 15M and 5M timeframes should primarily be used for…', options: ['Predicting monthly trends', 'Execution confirmation once price reaches an HTF level', 'Ignoring higher-timeframe zones', 'Holding trades for months'], answer: 1, explain: 'Lower timeframes refine your entry and tighten invalidation after HTF bias and levels align.' },
+              { q: 'If the 15M turns bullish inside a bearish 4H trend without breaking 4H structure, it is most likely…', options: ['A guaranteed long-term reversal', 'A retracement into a 4H supply/premium zone', 'A broker glitch', 'Time to delete stop-losses'], answer: 1, explain: 'Lower-timeframe counter-trend moves are usually the pullbacks that fuel the next HTF leg.' }
             ],
-            task: { title: 'Level Mapping', instructions: 'On a 1H or 4H chart, draw 3 support and 3 resistance levels from multiple touching swing points. Mark which levels have already been retested. Screenshot the chart, and state which level you would trade next and why.', requireScreenshot: true }
+            task: { title: 'Top-Down Chart Breakdown', instructions: 'Pick one pair and take three screenshots (Daily, 1H, 15M). State the Daily bias, draw the 1H dealing range, and mark where you would look for a 15M confirmation entry.', requireScreenshot: true }
           },
           {
-            id: 'l1_5', title: 'Higher-Timeframe Context — The Direction That Governs Every Trade',
-            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Top-down analysis: how the Daily and 4H bias filters every lower-timeframe setup.',
-            notes: '<h3>Top-down workflow</h3><ol><li>Start on the <strong>Daily</strong>: direction, major liquidity pools and key levels.</li><li>Drop to the <strong>4H</strong>: where is price within that bias right now — expansion, retracement or consolidation?</li><li>Only then go to the <strong>1H/15M</strong> to find checklist setups <em>with</em> the HTF bias.</li></ol><h3>Why context beats signal</h3><ul><li>A perfect LTF setup against the HTF bias is still a losing trade.</li><li>The bias is your filter: aligned = tradeable setups; against = no trade or expert fade only.</li><li>Write the HTF bias into your pre-market plan every single day.</li></ul>',
+            id: 'l1_5', title: 'Premium vs. Discount & Key Session Timing',
+            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Buy below equilibrium (50%), sell above equilibrium, and focus exclusively on high-volume London & New York killzones.',
+            notes: '<h3>Price efficiently with equilibrium</h3><ul><li>Draw a Fibonacci/range tool from swing low to swing high: above <strong>50% is Premium</strong> (look for sells); below <strong>50% is Discount</strong> (look for buys).</li><li>Optimal Trade Entry (OTE) zones sit between <strong>61.8% and 78.6%</strong> retracement.</li></ul><h3>Session timing</h3><p>Focus on the <strong>London Open</strong> and <strong>New York Open</strong> when spreads are tight and institutional volume creates clean displacement. Avoid dead Asian-session chop.</p>',
             quiz: [
-              { q: 'Which timeframe should you analyse FIRST?', options: ['The 1M chart', 'The Daily chart', 'The 5M chart', 'Any chart is fine'], answer: 1, explain: 'Daily context sets the bias that every lower-timeframe setup must obey.' },
-              { q: 'An excellent 15M setup against the Daily bias is…', options: ['Always a winner', 'A trade to skip until the bias aligns', 'A signal to trade bigger', 'Irrelevant to the plan'], answer: 1, explain: 'Bias filters setups: fighting the HTF direction is fighting the odds.' },
-              { q: 'The HTF bias belongs in…', options: ['Your pre-market plan', 'Only your broker notes', 'Your emotional log', 'Nowhere — it is optional'], answer: 0, explain: 'Bias is written down daily so decisions in the session stay objective.' }
+              { q: 'In a bullish dealing range, high-probability long entries are found in…', options: ['Premium (above 50%)', 'Discount (below 50%)', 'Only at the exact range high', 'After a 500-pip expansion'], answer: 1, explain: 'Smart money accumulates longs at discounted prices below the 50% equilibrium level.' },
+              { q: 'The Optimal Trade Entry (OTE) retracement zone sits between…', options: ['10% and 20%', '61.8% and 78.6%', '95% and 100%', '0% and 15%'], answer: 1, explain: 'Deep retracements into 61.8%–78.6% give superior risk-to-reward and tight invalidation.' },
+              { q: 'Why focus on London and New York open sessions?', options: ['Brokers turn off spreads', 'Institutional volume creates cleaner displacement and liquidity sweeps', 'Price never hits stop-losses then', 'Charts move slower'], answer: 1, explain: 'Peak liquidity and institutional participation occur during the London and New York opens.' }
             ],
-            task: { title: 'Context Filter Drill', instructions: 'Take 3 setups from the last 3 days on your demo (or reconstruct them from screenshots). Label the Daily bias for each and state whether the setup passed or failed the HTF filter, and what happened next. Screenshot the charts with bias annotations.', requireScreenshot: true }
+            task: { title: 'Equilibrium & Session Log', instructions: 'Draw a 0–50–100% dealing range on two recent 4H swings, label the Premium and Discount halves, and mark the London & NY open windows on a 15M chart screenshot.', requireScreenshot: true }
           }
         ]
       },
@@ -176,28 +176,28 @@
             task: { title: 'FVG Field Work', instructions: 'Mark two Fair Value Gaps on a 15M+ chart: one that has already been rebalanced (filled) and one still open. Screenshot both, and note whether price reacted when it tapped the filled gap.', requireScreenshot: true }
           },
           {
-            id: 'l2_4', title: 'Trendlines & Channels — Maps of Supply and Demand',
-            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Draw trendlines that actually mean something: swing connections, retests and channel breaks.',
-            notes: '<h3>What a trendline is</h3><ul><li>A trendline connects <strong>multiple swing highs or lows</strong> on the same timeframe — it is a visual representation of a supply or demand slope.</li><li>Connect swing <strong>closes</strong>, not wicks, unless price reacted from the wick.</li><li>A trendline is only valid after <strong>two touches</strong>; a third successful retest confirms it.</li></ul><h3>Trading with trendlines</h3><ul><li>In an uptrend, the trendline (demand) acts as support — buy retests that hold with LTF confirmation.</li><li>A clean <strong>body close</strong> through the line signals slope failure — the channel is broken.</li><li>Channels show where expansion is exhausting: the upper channel line = the target zone for longs.</li></ul>',
+            id: 'l2_4', title: 'Breaker Blocks & Mitigation Flow',
+            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Turn failed order blocks into high-conviction continuation zones after a structural shift.',
+            notes: '<h3>When an order block fails</h3><p>A <strong>Breaker Block</strong> is a former order block that gets violated with displacement during a liquidity sweep + Change of Character (CHoCH).</p><ul><li><strong>Bullish Breaker:</strong> price sweeps a low, displaces aggressively above the last up-close candle that caused the low — that broken bearish OB becomes support on the retest.</li><li><strong>Bearish Breaker:</strong> price sweeps a high, then breaks down through the last down-close candle — that failed bullish OB becomes resistance.</li></ul><p>Breakers show trapped traders unwinding positions, adding fuel to the new direction.</p>',
             quiz: [
-              { q: 'A trendline connects…', options: ['Random candles of any colour', 'Multiple swing highs or lows of the same timeframe', 'The high and low of one candle', 'Only the closes of green candles'], answer: 1, explain: 'Swing-point connections show the slope of supply or demand over time.' },
-              { q: 'A trendline is treated as confirmed after…', options: ['One touch', 'Two touches (a third retest strengthens it)', 'Five wick touches', 'A news event'], answer: 1, explain: 'Two connections prove market respect; the third retest is the confirmation test.' },
-              { q: 'A trendline break is confirmed when…', options: ['A wick pokes through', 'Price closes through the line with body', 'The colour changes once', 'The spread widens'], answer: 1, explain: 'Only a body close through the line invalidates the slope — wicks are noise.' }
+              { q: 'A Breaker Block forms when…', options: ['An order block holds forever', 'A prior order block is violated with displacement after a liquidity sweep', 'Spread exceeds 10 pips', 'Two dojis print side by side'], answer: 1, explain: 'Once swept and broken with displacement, trapped participants fuel the retest in the opposite direction.' },
+              { q: 'Why do traders react strongly at a Breaker Block retest?', options: ['Retail indicators flash green', 'Trapped opposing traders close at break-even while institutions add positions', 'Markets pause for lunch', 'Liquidity disappears'], answer: 1, explain: 'Failed buyers/sellers liquidate as price returns to their entry level, accelerating the new move.' },
+              { q: 'A valid Breaker Block requires…', options: ['A prior liquidity sweep and displacement break through the zone', 'A 1-minute wick only', 'Zero volume', 'No market structure context'], answer: 0, explain: 'Sweep + displacement break is what turns an ordinary candle into a high-probability breaker.' }
             ],
-            task: { title: 'Trendline Drawing Drill', instructions: 'On a 1H chart draw one uptrend and one downtrend trendline, each connecting at least 2 swing points. Mark every retest of each line. Screenshot and state whether each line still holds or has broken, with evidence.', requireScreenshot: true }
+            task: { title: 'Breaker Block Identification', instructions: 'Find one bullish or bearish Breaker Block on a 15M or 1H chart. Label the initial sweep, the failed order block, the displacement break, and the retest reaction on your screenshot.', requireScreenshot: true }
           },
           {
-            id: 'l2_5', title: 'Volume & Momentum — Confirming Supply and Demand Moves',
+            id: 'l2_5', title: 'Inducement & Avoiding Liquidity Traps',
             duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Use volume and momentum to confirm which supply/demand moves are real and which are noise.',
-            notes: '<h3>Volume confirms the move</h3><ul><li><strong>Displacement with high volume</strong> = institutional participation; low volume displacement is weak and often reversed.</li><li>Volume should <strong>expand in the direction of the trend</strong> and contract during retracements — this is healthy structure.</li><li>A retracement on rising volume against the trend is a warning of trend weakness.</li></ul><h3>Momentum check</h3><ul><li>Compare the strength of each displacement leg: a weaker push to the same zone means momentum is fading.</li><li>Use momentum to filter FVGs/OBs: trade zones supported by expanding volume in the intended direction.</li><li>Volume is confirmation, never the entry trigger itself — structure still rules.</li></ul>',
+            summary: 'Spot internal inducement highs/lows so you stop becoming the liquidity before the real Order Block.',
+            notes: '<h3>Do not be the liquidity</h3><p>If you enter on the <em>first</em> pullback zone below/above an obvious internal swing without checking for inducement, your stop often becomes fuel for price to reach the true extreme Order Block.</p><ul><li><strong>Inducement (IDM):</strong> an internal swing point resting just ahead of a valid higher-timeframe POI (OB/FVG).</li><li>Wait for price to <strong>sweep the inducement</strong> into the extreme unmitigated POI before looking for your CHoCH entry.</li></ul>',
             quiz: [
-              { q: 'A displacement on LOW volume is…', options: ['Strong institutional participation', 'A weak move likely to reverse or fade', 'Always a breakout', 'Irrelevant to price'], answer: 1, explain: 'Without volume, the move lacks participation and frequently fails.' },
-              { q: 'Healthy trend volume looks like…', options: ['Expanding volume with the trend, contracting on retracements', 'Constant volume every candle', 'Volume only on red candles', 'No volume at all'], answer: 0, explain: 'Energy in the direction of the move and rest during pullbacks = sustainable structure.' },
-              { q: 'Volume should be used as…', options: ['The entry trigger itself', 'Confirmation alongside structural analysis', 'A stop-loss level', 'A trade-size calculator'], answer: 1, explain: 'Volume confirms or warns — the checklist and structure still decide.' }
+              { q: 'What is Inducement (IDM) in institutional price action?', options: ['A guaranteed profit target', 'An internal liquidity swing resting just before a true Point of Interest', 'A broker commission fee', 'A moving average crossover'], answer: 1, explain: 'Internal swings attract early entries whose stops sit right above/below the real OB/FVG.' },
+              { q: 'How do you avoid getting stopped out by an inducement trap?', options: ['Remove your stop-loss', 'Wait for internal inducement to be swept into the extreme unmitigated POI', 'Enter on every 1M candle', 'Trade double lot size'], answer: 1, explain: 'Patience for the inducement sweep ensures you enter alongside institutions rather than providing their exit liquidity.' },
+              { q: 'Which POI carries higher probability?', options: ['A zone that sits right after an obvious inducement pool has been swept', 'A random mid-range candle with no sweep', 'Any candle during Asian lunch', 'An already mitigated zone'], answer: 0, explain: 'Fresh extreme zones protected by an inducement pool offer cleaner institutional reactions.' }
             ],
-            task: { title: 'Volume Confirmation Audit', instructions: 'Review three recent swings on your chart. For each: label whether volume expanded with the move or not, and state whether volume confirms or contradicts the structural read. Screenshot with volume annotations.', requireScreenshot: true }
+            task: { title: 'Inducement Trap Study', instructions: 'Find two examples on a 15M or 1H chart where price swept an internal inducement high/low before tapping the true extreme Order Block and reversing. Screenshot both and annotate the IDM sweep and extreme POI.', requireScreenshot: true }
           }
         ]
       },
@@ -243,28 +243,28 @@
             task: { title: 'Your Personal Risk Constitution', instructions: 'Write your own 5-rule risk constitution for your demo account (max risk per trade, daily loss limit, max open trades, when you stop for the week, and one rule for emotional control). These rules will govern your Trading Journal submissions.', requireScreenshot: false }
           },
           {
-            id: 'l3_4', title: 'Leverage, Margin & Trading Costs — The Hidden Drains',
-            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'How leverage magnifies risk, how costs compound, and why sizing beats leverage every time.',
-            notes: '<h3>Leverage is a multiplier, not a strategy</h3><ul><li>Leverage multiplies <strong>both gains and losses</strong> — 100:1 on a full 1%-risk position does not increase risk, but it tempts you to size up.</li><li>Margin keeps a small slice of equity as collateral; a deep adverse move triggers a margin call long before your stop is hit if position size is wrong.</li><li>With correct 1–2% sizing, leverage is harmless — the danger is always <strong>position sizing</strong>, not the leverage number itself.</li></ul><h3>The cost drag</h3><ul><li><strong>Spread + commission + swap</strong> are charged on every trade — they are a real, repeating cost.</li><li>High-frequency overtrading turns small costs into a monthly bleed; a low-frequency plan keeps costs proportional to edge.</li><li>Always know your round-trip cost per lot before entering.</li></ul>',
+            id: 'l3_4', title: 'Trade Management — Partials, Break-Even & Scaling',
+            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Know exactly when to move stops to break-even, bank partials, and let winners reach opposing liquidity.',
+            notes: '<h3>Manage by structure, not fear</h3><ul><li><strong>Never move to break-even too early:</strong> wait until price breaks internal structure in your direction or clears 1:1.5R — premature BE turns winners into scratch trades.</li><li><strong>Partial profits:</strong> optionally secure 25–50% at 1:2R or the first internal liquidity pool, then trail behind new structural HL/LH points.</li><li><strong>No widening stops:</strong> invalidation never moves further away after entry.</li></ul>',
             quiz: [
-              { q: 'Leverage magnifies…', options: ['Only gains', 'Both gains and losses equally', 'Only your margin', 'Only the spread'], answer: 1, explain: 'Leverage scales every outcome — it is neutral, the sizing decision is not.' },
-              { q: 'A margin call is triggered by…', options: ['A winning trade', 'A deep adverse move depleting required margin', 'The daily circuit breaker', 'The economic calendar'], answer: 1, explain: 'Losses shrink free margin; once collateral is insufficient, the broker closes positions.' },
-              { q: 'The hidden cost drag consists of…', options: ['Only the spread', 'Spread, commission and swap on every trade', 'Only overnight fees', 'Only deposit fees'], answer: 1, explain: 'Every round trip pays spread + commission + swap — overtrading multiplies these costs.' }
+              { q: 'When is the structurally sound time to move your stop to break-even?', options: ['One second after entry', 'After price breaks structure in your direction or clears a key internal pool', 'Whenever you feel nervous', 'Never manage trades'], answer: 1, explain: 'Let structure confirm momentum before tightening to break-even so normal noise does not stop you out.' },
+              { q: 'What rule is strictly forbidden during an open trade?', options: ['Taking partials at 2R', 'Widening your stop-loss further away from entry', 'Trailing behind a new structural swing', 'Closing at target'], answer: 1, explain: 'Widening a stop destroys your risk calculation and turns controlled 1% risk into account-blowing losses.' },
+              { q: 'Trailing a stop behind newly formed HL/LH points helps you…', options: ['Lock in profit while giving the trend room to breathe', 'Get stopped out on every tick', 'Increase initial risk', 'Skip journaling'], answer: 0, explain: 'Structural trailing respects trend continuation instead of arbitrary pip distances.' }
             ],
-            task: { title: 'Cost Awareness Check', instructions: 'Check your JustMarkets demo account for the current spread, commission and swap cost on one major pair. Calculate the round-trip cost for a 0.10 lot trade. State whether your average winning move covers it, and write one rule in your constitution about trade frequency to control costs.', requireScreenshot: false }
+            task: { title: 'Trade Management Blueprint', instructions: 'Write down your exact rules for: (1) when SL moves to break-even, (2) where partials (if any) are taken, and (3) where your final TP sits. Apply this rulebook to 2 historical chart screenshots showing entry, BE point, partial, and final TP.', requireScreenshot: true }
           },
           {
-            id: 'l3_5', title: 'Building an Edge — Expectancy, Sample Size & Consistency',
-            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'What makes a strategy profitable over the long run: positive expectancy and enough trades to prove it.',
-            notes: '<h3>Expectancy</h3><p><strong>Expectancy = (Win% × Avg Win) − (Loss% × Avg Loss)</strong> in R multiples. A positive expectancy over a large sample is an edge.</p><ul><li>At 1:3 R:R and a 35% win rate, expectancy is positive: 0.35×3 − 0.65×1 = +0.4R per trade.</li><li>Negative expectancy means losing on average — no amount of effort fixes a negative edge.</li></ul><h3>Sample size matters</h3><ul><li>Short samples are luck; <strong>100+ executed trades</strong> start to reveal whether your process has a real edge.</li><li>Consistency of <em>execution</em> (following the checklist) is what you can control — outcomes will vary.</li><li>Judge the academy path on process stats in your Trading Journal: win rate, R:R realised, expectancy, drawdown — all tracked weekly.</li></ul>',
+            id: 'l3_5', title: 'Compounding & Expectancy Over 100 Trades',
+            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Calculate true trading expectancy and understand how disciplined 1% compounding scales over large sample sizes.',
+            notes: '<h3>Expectancy formula</h3><div style="background:rgba(163,230,53,0.08);border-left:4px solid #a3e635;padding:12px;border-radius:8px;margin:12px 0;"><strong>Expectancy (R) = (Win Rate × Average Win R) − (Loss Rate × Average Loss R)</strong></div><p>With a 40% win rate, 3R average win and 1R average loss: (0.40 × 3) − (0.60 × 1) = <strong>+0.60R per trade</strong>. Over 100 disciplined trades, that edge produces +60R regardless of individual losing streaks.</p><h3>Sample-size mindset</h3><p>Never abandon a validated plan after 3 losses. Measure performance in blocks of <strong>20 to 100 trades</strong>.</p>',
             quiz: [
-              { q: 'Expectancy is calculated as…', options: ['(Win% × Avg Win) − (Loss% × Avg Loss)', 'Total P/L only', 'Profit factor alone', 'Number of trades × R:R'], answer: 0, explain: 'It combines win rate with average win and loss sizes in R multiples.' },
-              { q: 'At 1:3 R:R and a 35% win rate, the expectancy is…', options: ['Negative', 'Positive (+0.4R)', 'Exactly zero', 'Impossible to know'], answer: 1, explain: '0.35×3 − 0.65×1 = +0.4R — profitable even while losing most trades.' },
-              { q: 'A meaningful sample to judge an edge is roughly…', options: ['5 trades', '10–20 trades', '100+ executed trades', '1000 trades minimum always'], answer: 2, explain: 'Small samples are noise; 100+ trades of consistent execution reveal real expectancy.' }
+              { q: 'With a 40% win rate, 3R average win and 1R average loss, your expectancy per trade is…', options: ['-0.20R', '+0.60R', '+3.00R', '0R'], answer: 1, explain: '(0.40 × 3) − (0.60 × 1) = 1.20 − 0.60 = +0.60R per trade.' },
+              { q: 'Why should strategy performance be judged over 20–100 trades instead of 1–3 trades?', options: ['Brokers only pay monthly', 'Random variance affects any single trade while positive expectancy plays out over a sample', 'Indicators need 100 days to load', 'It avoids paying spreads'], answer: 1, explain: 'Even a winning edge has losing streaks; sample size reveals true expectancy.' },
+              { q: 'Fixed percentage risk (e.g. 1% of current equity) naturally…', options: ['Reduces dollar risk during drawdowns and scales up smoothly as equity grows', 'Blows accounts faster', 'Keeps lot size identical forever', 'Eliminates stop-losses'], answer: 0, explain: 'Dynamic 1% sizing protects capital in cold streaks and compounds gains during growth.' }
             ],
-            task: { title: 'Expectancy Calculation', instructions: 'Calculate the expectancy in R for: (a) 40% win rate, 1:3 R:R. (b) 55% win rate, 1:1 R:R. (c) 30% win rate, 1:2 R:R. State which setup has the best expectancy and whether each is a positive edge. Attach your working.', requireScreenshot: false }
+            task: { title: 'Expectancy & 20-Trade Block Plan', instructions: 'Compute your target expectancy using realistic numbers (win rate, avg win R, avg loss R) and calculate the projected R return over 50 trades. Write how you will stay consistent through a 4-loss streak.', requireScreenshot: false }
           }
         ]
       },
@@ -310,28 +310,28 @@
             task: { title: 'Emotional Audit', instructions: 'Describe one emotional mistake you have made on your demo account (revenge trade, FOMO entry, moved stop, overtrading…). Explain what triggered it, what it cost, and write the exact rule you are adding to your Risk Constitution to prevent it.', requireScreenshot: false }
           },
           {
-            id: 'l4_4', title: 'The Trading Plan Document — Written Before the Market Opens',
+            id: 'l4_4', title: 'Backtesting & Building Your Playbook',
             duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'A written plan turns your knowledge into rules: markets, bias, setups, risk and execution.',
-            notes: '<h3>What a trading plan contains</h3><ol><li><strong>Markets & sessions:</strong> which pairs you trade and which sessions (e.g. London + New York).</li><li><strong>Bias rules:</strong> how you define the HTF direction and when you trade with or against it.</li><li><strong>Setup criteria:</strong> the exact checklist conditions that trigger an entry (sweep, CHoCH, zone).</li><li><strong>Risk rules:</strong> 1–2% per trade, 1:2.5 minimum R:R, daily circuit breaker, weekly review.</li><li><strong>Execution rules:</strong> entry, stop placement, targets, and what you do if a trade is stopped or price stalls.</li></ol><h3>The rule</h3><p>A plan written before the session is the contract with yourself. Trades not in the plan are not trades — they are impulses.</p>',
+            summary: 'Collect 50+ annotated setups before risking capital so trust in your edge comes from data, not hope.',
+            notes: '<h3>Confidence comes from evidence</h3><ul><li>Replay historical price action on your core pair(s) during your chosen session window.</li><li>Log every valid 5-step checklist setup into a visual playbook: screenshot before & after, R:R, session, and whether rules were followed.</li></ul><h3>Why backtesting cures hesitation</h3><p>When you have seen your exact setup play out 50 times in historical data, pulling the trigger in live conditions becomes mechanical rather than emotional.</p>',
             quiz: [
-              { q: 'A trading plan should define…', options: ['Only your profit target', 'Markets, bias, setup criteria, risk and execution rules', 'Your broker\'s margin rate', 'The economic calendar only'], answer: 1, explain: 'The plan is the full rulebook — every trading decision is pre-decided.' },
-              { q: 'A trade that is not part of your plan is…', options: ['Fine if it looks good', 'An impulse, not a trade', 'A discounted trade', 'A free trade'], answer: 1, explain: 'Unplanned trades are impulses — the main source of discipline failures.' },
-              { q: 'Risk rules in a plan include…', options: ['1–2% per trade and the daily circuit breaker', 'Only the take-profit', 'Leverage only', 'No rules — it is a demo'], answer: 0, explain: 'Position sizing, R:R and daily limits are the non-negotiable core.' }
+              { q: 'What is the primary purpose of building a 50-trade backtest playbook?', options: ['To memorize past prices', 'To build data-backed confidence in your checklist edge before risking real money', 'To impress friends on social media', 'To avoid using a demo account'], answer: 1, explain: 'Evidence of positive expectancy removes hesitation and emotional second-guessing.' },
+              { q: 'Which detail MUST be recorded for every backtested trade?', options: ['Only winning trades', 'Both wins and valid losses with checklist criteria, R:R and screenshots', 'Your favourite news channel', 'The broker logo'], answer: 1, explain: 'Cherry-picking winners invalidates your data; log every valid setup honestly.' },
+              { q: 'Backtesting should be conducted on…', options: ['Your actual focus pair(s) and chosen trading session', 'Every random exotic pair at once', '1-second charts only', 'Without stop-losses'], answer: 0, explain: 'Specialization on 1–2 pairs during one session builds deep pattern recognition.' }
             ],
-            task: { title: 'Your Trading Plan Document', instructions: 'Write a one-page trading plan for your demo account following the 5 sections (markets, bias rules, setup criteria, risk rules, execution rules). Attach it (screenshot or typed), and state the single rule you find hardest to follow in practice.', requireScreenshot: false }
+            task: { title: 'Playbook Case Study (3 Historical Setups)', instructions: 'Backtest your primary pair over the last 2 weeks and document 3 setups that met the 5-step Rover checklist (include both wins and losses if applicable). Attach screenshots with bias, sweep, CHoCH, zone, SL and TP marked.', requireScreenshot: true }
           },
           {
-            id: 'l4_5', title: 'From Demo to Mastery — Review, Consistency & the Readiness Checklist',
+            id: 'l4_5', title: 'Transitioning from Demo to Funded & Live Consistency',
             duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'The final stretch: weekly review discipline and the checklist that proves demo readiness.',
-            notes: '<h3>The weekly review ritual</h3><ul><li>Every week, review your journal: trades taken, setups followed or missed, mistakes repeated, and stats (win rate, expectancy, drawdown).</li><li>Ask two questions per mistake: <strong>what did I do</strong>, and <strong>what rule prevents it</strong>?</li><li>Weekly improvement is measured in process, not in P/L — a bad week with perfect execution is a good week.</li></ul><h3>Demo readiness checklist</h3><ol><li>All 20 video lessons completed (watched + quiz passed).</li><li>All practical tasks submitted and approved.</li><li>4+ consecutive submitted journal weeks with executed checklist setups.</li><li>No breach of the daily circuit breaker for 4+ weeks.</li><li>Positive expectancy over your sample — demonstrated in the stats.</li></ol><p>No student moves to real-money trading without the instructor confirming this checklist.</p>',
+            summary: 'Readiness benchmarks, scaling rules, and protecting your mindset when real capital or prop evaluations begin.',
+            notes: '<h3>The readiness gate</h3><p>Never rush to live capital or prop-firm challenges until your demo journal proves:</p><ul><li>At least <strong>4–8 consecutive weeks</strong> of verified weekly journal submissions.</li><li>Zero Risk Constitution violations (no oversized revenge trades, daily circuit breaker respected).</li><li>Positive net expectancy over a minimum <strong>30+ demo trades</strong>.</li></ul><h3>Starting live or funded</h3><p>Begin at <strong>0.5% risk per trade</strong> for the first 20 live/evaluation trades until emotional composure matches your demo execution.</p>',
             quiz: [
-              { q: 'The weekly review should measure…', options: ['P/L only', 'Process: setups followed, mistakes repeated, stats, drawdown', 'Screen time', 'Number of trades only'], answer: 1, explain: 'Process stats reveal edge and discipline; P/L alone is too short-term.' },
-              { q: 'A bad-week trader with perfect execution is…', options: ['Failing', 'Actually succeeding on process', 'Revenge-trading', 'Overtrading'], answer: 1, explain: 'You are graded on the plan you execute, not on a single week\'s P/L.' },
-              { q: 'Demo readiness requires…', options: ['A big profit in one week', 'All lessons, tasks, journal weeks, no circuit-breaker breaches and positive expectancy', 'Just a passing quiz', 'A funded real account'], answer: 1, explain: 'The checklist is the gate — the instructor confirms it before real-money trading.' }
+              { q: 'When are you ready to transition from demo to live or prop-challenge trading?', options: ['After one lucky winning day', 'After weeks of verified rule compliance and positive demo expectancy over 30+ trades', 'Immediately upon opening an account', 'Whenever you want to double your money fast'], answer: 1, explain: 'Consistency of process and proven demo data must precede real capital.' },
+              { q: 'What risk adjustment is recommended for your first 20 live trades?', options: ['Triple your risk to grow faster', 'Reduce risk (e.g. 0.5%) while adapting to real-money emotions', 'Remove stop-losses', 'Trade 5 pairs simultaneously'], answer: 1, explain: 'Half-risk cushions the psychological transition from simulated money to live capital.' },
+              { q: 'The ultimate measure of a Rover Trading graduate is…', options: ['One huge lottery win', 'Repeatable execution of the checklist, risk rules and weekly review loop', 'Predicting every candle', 'Trading 24 hours a day'], answer: 1, explain: 'Long-term profitability is the natural byproduct of repeatable, disciplined execution.' }
             ],
-            task: { title: 'Readiness Self-Assessment', instructions: 'Complete the demo readiness checklist for yourself: list each of the 5 items and state your current status (done / in progress / not started) with evidence from your journal stats. Attach your honest self-assessment.', requireScreenshot: false }
+            task: { title: 'Graduation Readiness Plan', instructions: 'Review your Trading Journal history and write a final readiness statement: list your core pair, trading session, 5-step entry rule summary, Risk Constitution limits, and the exact benchmark you will hit before trading live capital.', requireScreenshot: false }
           }
         ]
       }
@@ -449,18 +449,47 @@
     },
 
     // ---------- curriculum ----------
+    normalizeCurriculum: function (curr) {
+      var def = DEFAULT_CURRICULUM;
+      if (!curr || !Array.isArray(curr.chapters) || !curr.chapters.length) {
+        return { curriculum: JSON.parse(JSON.stringify(def)), upgraded: true };
+      }
+      var copy = JSON.parse(JSON.stringify(curr));
+      var upgraded = false;
+      var byId = {};
+      copy.chapters.forEach(function (ch) { if (ch && ch.id) byId[ch.id] = ch; });
+
+      def.chapters.forEach(function (defCh) {
+        var existing = byId[defCh.id];
+        if (!existing) {
+          copy.chapters.push(JSON.parse(JSON.stringify(defCh)));
+          upgraded = true;
+        } else {
+          if (!Array.isArray(existing.lessons)) { existing.lessons = []; upgraded = true; }
+          var seen = {};
+          existing.lessons.forEach(function (l) { if (l && l.id) seen[l.id] = true; });
+          defCh.lessons.forEach(function (defLesson) {
+            if (!seen[defLesson.id]) {
+              existing.lessons.push(JSON.parse(JSON.stringify(defLesson)));
+              upgraded = true;
+            }
+          });
+        }
+      });
+
+      copy.chapters.sort(function (a, b) { return (a.number || 0) - (b.number || 0); });
+      return { curriculum: copy, upgraded: upgraded };
+    },
     getCurriculum: function () {
-      var def = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
       var c = readLS(LS.curriculum, null);
-      // Accept a stored copy only if it is at least as new as the default.
-      // This auto-migrates stale cloud/local copies (e.g. the old 12-lesson
-      // curriculum) to the current default without a manual reset.
-      if (c && c.chapters && c.chapters.length && !(def.version && Number(c.version) < Number(def.version))) return c;
-      writeLS(LS.curriculum, def);
-      return def;
+      if (c && c.chapters && c.chapters.length) {
+        var res = this.normalizeCurriculum(c);
+        if (res.upgraded) writeLS(LS.curriculum, res.curriculum);
+        return res.curriculum;
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
     },
     saveCurriculum: async function (curr) {
-      curr.version = curr.version || DEFAULT_CURRICULUM.version;
       curr.lastUpdated = new Date().toISOString();
       writeLS(LS.curriculum, curr);
       emit('roverAcademySync', { collection: 'curriculum' });
@@ -470,7 +499,22 @@
       return curr;
     },
     resetCurriculum: async function () {
+      var prev = this.allLessons();
+      for (var i = 0; i < prev.length; i++) {
+        var l = prev[i].lesson;
+        if (l && l.videoType && l.videoType !== 'none') {
+          await this.removeLessonVideo(l);
+        }
+      }
       var fresh = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+      var nowIso = new Date().toISOString();
+      for (var c = 0; c < fresh.chapters.length; c++) {
+        var ch = fresh.chapters[c];
+        for (var j = 0; j < ch.lessons.length; j++) {
+          var les = ch.lessons[j];
+          await this.syncVideoDoc(les.id, ch.id, Object.assign({}, les, { videoUpdatedAt: nowIso }));
+        }
+      }
       return this.saveCurriculum(fresh);
     },
     getLesson: function (lessonId) {
@@ -497,6 +541,9 @@
         for (var j = 0; j < ch.lessons.length; j++) {
           if (ch.lessons[j].id === lessonId) {
             ch.lessons[j] = Object.assign({}, ch.lessons[j], patch);
+            if (patch && Object.prototype.hasOwnProperty.call(patch, 'videoType')) {
+              await this.syncVideoDoc(lessonId, ch.id, ch.lessons[j]);
+            }
             return this.saveCurriculum(curr);
           }
         }
@@ -715,30 +762,191 @@
       return target;
     },
 
-    // ---------- video media ----------
-    // Upload: Firebase Storage first (all devices), IndexedDB fallback (this device only).
+    // ---------- video media (Firestore synced + IndexedDB cache) ----------
+    syncVideoDoc: async function (lessonId, chapterId, meta) {
+      if (!window.db || !lessonId) return;
+      try {
+        var payload = {
+          id: lessonId,
+          lessonId: lessonId,
+          chapterId: chapterId || '',
+          videoType: (meta && meta.videoType) || 'none',
+          videoUrl: (meta && meta.videoUrl) || '',
+          videoPath: (meta && meta.videoPath) || '',
+          videoKey: (meta && meta.videoKey) || '',
+          videoDocId: (meta && meta.videoDocId) || '',
+          videoName: (meta && meta.videoName) || '',
+          videoSize: Number(meta && meta.videoSize) || 0,
+          videoMimeType: (meta && meta.videoMimeType) || '',
+          videoChunkCount: Number(meta && meta.videoChunkCount) || 0,
+          updatedAt: (meta && meta.videoUpdatedAt) || new Date().toISOString()
+        };
+        await window.db.collection('academy_videos').doc(lessonId).set(payload);
+      } catch (e) {
+        console.warn('Video metadata Firestore sync note:', e);
+      }
+    },
+    // Upload: tries Firebase Storage when authenticated, otherwise uploads chunked payload directly to Firestore.
     uploadLessonVideo: async function (file, lessonId, onProgress) {
-      if (!file || !/^video\//.test(file.type)) throw new Error('Please choose a video file (MP4/WebM).');
+      var isVideo = file && (/^video\//.test(file.type) || /\.(mp4|webm|mov|m4v|ogg|mkv)$/i.test(file.name || ''));
+      if (!isVideo) throw new Error('Please choose a video file (MP4/WebM).');
+      var found = this.getLesson(lessonId);
+      var chapterId = found && found.chapter ? found.chapter.id : '';
+      var nowIso = new Date().toISOString();
       var safeName = file.name.replace(/[^\w.\-]+/g, '_');
       var path = 'academy/videos/' + lessonId + '/' + Date.now() + '_' + safeName;
-      if (window.RoverStorage && window.RoverStorage.available()) {
+
+      // Try Firebase Storage only if Storage is available AND Firebase Auth session exists
+      if (window.RoverStorage && window.RoverStorage.available() && window.auth && window.auth.currentUser) {
         try {
-          var res = await window.RoverStorage.uploadVideo(file, path, onProgress);
-          return { videoType: 'storage', videoUrl: res.url, videoPath: res.path, videoKey: '', videoName: file.name, videoSize: file.size };
+          var res = await window.RoverStorage.uploadVideo(file, path, function (p) {
+            if (onProgress) onProgress(Math.min(0.95, p * 0.95));
+          });
+          var storageMeta = {
+            videoType: 'storage',
+            videoUrl: res.url,
+            videoPath: res.path,
+            videoKey: '',
+            videoDocId: '',
+            videoName: file.name,
+            videoSize: file.size,
+            videoMimeType: file.type || 'video/mp4',
+            videoChunkCount: 0,
+            videoUpdatedAt: nowIso
+          };
+          await this.syncVideoDoc(lessonId, chapterId, storageMeta);
+          if (onProgress) onProgress(1);
+          return storageMeta;
         } catch (e) {
-          console.warn('Cloud video upload failed — storing on this device only:', e);
+          console.warn('Firebase Storage upload skipped/failed — syncing video to Firestore instead:', e);
         }
       }
+
+      // Firestore chunked upload (works for all signed-in admins & syncs across all devices)
+      var MAX_BYTES = 50 * 1024 * 1024;
+      if (file.size > MAX_BYTES) {
+        throw new Error('Video is larger than 50 MB for Firestore sync. Compress it under 50 MB or paste a YouTube / direct video URL.');
+      }
+
+      if (window.db) {
+        var CHUNK_BYTES = 360000; // multiple of 3 for clean base64 encoding (~480 KB per Firestore doc)
+        var videoDocId = 'vid_' + lessonId + '_' + Date.now();
+        var totalChunks = Math.max(1, Math.ceil(file.size / CHUNK_BYTES));
+        var mimeType = file.type || 'video/mp4';
+
+        function bufferToBase64(buf) {
+          var bytes = new Uint8Array(buf);
+          var binary = '';
+          var step = 0x8000;
+          for (var offset = 0; offset < bytes.length; offset += step) {
+            binary += String.fromCharCode.apply(null, bytes.subarray(offset, offset + step));
+          }
+          return btoa(binary);
+        }
+
+        if (onProgress) onProgress(0.03);
+        var uploadedChunks = 0;
+        var BATCH = 4;
+        var videoDocRef = window.db.collection('academy_videos').doc(videoDocId);
+        var chunksColRef = videoDocRef.collection('chunks');
+
+        for (var start = 0; start < totalChunks; start += BATCH) {
+          var batchPromises = [];
+          for (var idx = start; idx < Math.min(totalChunks, start + BATCH); idx++) {
+            (function (chunkIdx) {
+              var byteStart = chunkIdx * CHUNK_BYTES;
+              var byteEnd = Math.min(file.size, byteStart + CHUNK_BYTES);
+              var slice = file.slice(byteStart, byteEnd);
+              var p = slice.arrayBuffer().then(function (buf) {
+                var b64 = bufferToBase64(buf);
+                return chunksColRef.doc('chunk_' + chunkIdx).set({
+                  index: chunkIdx,
+                  data: b64,
+                  bytes: buf.byteLength
+                });
+              }).then(function () {
+                uploadedChunks++;
+                if (onProgress) onProgress(0.05 + 0.85 * (uploadedChunks / totalChunks));
+              });
+              batchPromises.push(p);
+            })(idx);
+          }
+          await Promise.all(batchPromises);
+        }
+
+        var fsMeta = {
+          videoType: 'firestore',
+          videoUrl: '',
+          videoPath: '',
+          videoKey: videoDocId,
+          videoDocId: videoDocId,
+          videoName: file.name,
+          videoSize: file.size,
+          videoMimeType: mimeType,
+          videoChunkCount: totalChunks,
+          videoUpdatedAt: nowIso
+        };
+
+        await videoDocRef.set({
+          id: videoDocId,
+          lessonId: lessonId,
+          chapterId: chapterId,
+          videoType: 'firestore',
+          videoDocId: videoDocId,
+          videoName: file.name,
+          videoSize: file.size,
+          videoMimeType: mimeType,
+          videoChunkCount: totalChunks,
+          updatedAt: nowIso
+        });
+        await this.syncVideoDoc(lessonId, chapterId, fsMeta);
+
+        try { await idbPut(videoDocId, file); } catch (e) {}
+        if (onProgress) onProgress(1);
+        return fsMeta;
+      }
+
+      // Offline fallback when Firestore is unavailable
       var key = 'vid_' + lessonId + '_' + Date.now();
       await idbPut(key, file);
       if (onProgress) onProgress(1);
-      return { videoType: 'local', videoUrl: '', videoKey: key, videoName: file.name, videoSize: file.size };
+      return {
+        videoType: 'local',
+        videoUrl: '',
+        videoPath: '',
+        videoKey: key,
+        videoDocId: '',
+        videoName: file.name,
+        videoSize: file.size,
+        videoMimeType: file.type || 'video/mp4',
+        videoChunkCount: 0,
+        videoUpdatedAt: nowIso
+      };
     },
     removeLessonVideo: async function (lesson) {
       if (!lesson) return;
       try {
         if (lesson.videoType === 'storage' && lesson.videoPath && window.RoverStorage) await window.RoverStorage.remove(lesson.videoPath);
         if (lesson.videoType === 'local' && lesson.videoKey) await idbDelete(lesson.videoKey);
+        if (lesson.videoType === 'firestore') {
+          var cacheKey = lesson.videoDocId || lesson.videoKey;
+          if (cacheKey) await idbDelete(cacheKey).catch(function () {});
+          if (window.db && lesson.videoDocId) {
+            var vRef = window.db.collection('academy_videos').doc(lesson.videoDocId);
+            var cRef = vRef.collection('chunks');
+            var count = Number(lesson.videoChunkCount) || 0;
+            if (count > 0) {
+              for (var s = 0; s < count; s += 6) {
+                var dels = [];
+                for (var k = s; k < Math.min(count, s + 6); k++) {
+                  dels.push(cRef.doc('chunk_' + k).delete().catch(function () {}));
+                }
+                await Promise.all(dels);
+              }
+            }
+            await vRef.delete().catch(function () {});
+          }
+        }
       } catch (e) { console.warn('Video cleanup note:', e); }
     },
     // Resolve a playable source for a lesson. Returns { kind, src } or null.
@@ -751,10 +959,60 @@
       if (lesson.videoType === 'storage' || lesson.videoType === 'url') {
         return lesson.videoUrl ? { kind: 'file', src: lesson.videoUrl } : null;
       }
+      if (lesson.videoType === 'firestore') {
+        var docId = lesson.videoDocId || lesson.videoKey;
+        if (!docId) return null;
+        try {
+          var cached = await idbGet(docId);
+          if (cached) return { kind: 'file', src: URL.createObjectURL(cached), firestoreSynced: true, isObjectUrl: true };
+        } catch (e) {}
+        if (!window.db) return null;
+        try {
+          var cRef = window.db.collection('academy_videos').doc(docId).collection('chunks');
+          var chunkCount = Number(lesson.videoChunkCount) || 0;
+          var orderedChunks = [];
+          if (chunkCount > 0) {
+            for (var start = 0; start < chunkCount; start += 6) {
+              var gets = [];
+              for (var idx = start; idx < Math.min(chunkCount, start + 6); idx++) {
+                (function (ci) {
+                  gets.push(cRef.doc('chunk_' + ci).get().then(function (snap) {
+                    if (snap && snap.exists()) orderedChunks[ci] = snap.data().data;
+                  }));
+                })(idx);
+              }
+              await Promise.all(gets);
+            }
+          } else {
+            var allSnap = await cRef.get();
+            var list = [];
+            allSnap.forEach(function (d) { list.push(d.data()); });
+            list.sort(function (a, b) { return (a.index || 0) - (b.index || 0); });
+            orderedChunks = list.map(function (c) { return c.data; });
+          }
+
+          var parts = [];
+          for (var p = 0; p < orderedChunks.length; p++) {
+            var b64 = orderedChunks[p];
+            if (!b64) continue;
+            var bin = atob(b64);
+            var bytes = new Uint8Array(bin.length);
+            for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
+            parts.push(bytes);
+          }
+          if (!parts.length) return null;
+          var blob = new Blob(parts, { type: lesson.videoMimeType || 'video/mp4' });
+          try { await idbPut(docId, blob); } catch (e) {}
+          return { kind: 'file', src: URL.createObjectURL(blob), firestoreSynced: true, isObjectUrl: true };
+        } catch (e) {
+          console.warn('Firestore video load note:', e);
+        }
+        return null;
+      }
       if (lesson.videoType === 'local' && lesson.videoKey) {
         try {
-          var blob = await idbGet(lesson.videoKey);
-          if (blob) return { kind: 'file', src: URL.createObjectURL(blob), localOnly: true };
+          var localBlob = await idbGet(lesson.videoKey);
+          if (localBlob) return { kind: 'file', src: URL.createObjectURL(localBlob), localOnly: true, isObjectUrl: true };
         } catch (e) { console.warn('Local video read note:', e); }
       }
       return null;
@@ -784,22 +1042,65 @@
     try {
       // Curriculum doc
       window.db.collection('learning_content').doc('academy_curriculum').onSnapshot(function (d) {
-        var def = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
         if (d && d.exists()) {
           var data = d.data();
-          if (data && data.chapters && !(def.version && Number(data.version) < Number(def.version))) {
-            writeLS(LS.curriculum, data);
+          if (data && data.chapters) {
+            var res = AcademyCore.normalizeCurriculum(data);
+            writeLS(LS.curriculum, res.curriculum);
             emit('roverAcademySync', { collection: 'curriculum' });
-          } else if (data && data.chapters) {
-            // Cloud copy is stale (older version) — migrate to the new default.
-            window.db.collection('learning_content').doc('academy_curriculum').set(def).catch(function () {});
-            writeLS(LS.curriculum, def);
-            emit('roverAcademySync', { collection: 'curriculum' });
+            if (res.upgraded) {
+              res.curriculum.lastUpdated = new Date().toISOString();
+              window.db.collection('learning_content').doc('academy_curriculum').set(res.curriculum).catch(function () {});
+            }
           }
         } else {
-          window.db.collection('learning_content').doc('academy_curriculum').set(def).catch(function () {});
+          window.db.collection('learning_content').doc('academy_curriculum').set(JSON.parse(JSON.stringify(DEFAULT_CURRICULUM))).catch(function () {});
         }
       }, function (err) { console.warn('Academy curriculum sync note:', err && err.message); });
+
+      // Canonical per-lesson video sync collection (mirrors uploaded videos/URLs across all sessions)
+      window.db.collection('academy_videos').onSnapshot(function (snap) {
+        var byLesson = {};
+        snap.forEach(function (d) {
+          var v = d.data();
+          if (v && v.lessonId && d.id === v.lessonId) {
+            byLesson[v.lessonId] = v;
+          }
+        });
+        var lessonIds = Object.keys(byLesson);
+        if (!lessonIds.length) return;
+        var curr = AcademyCore.getCurriculum();
+        var changed = false;
+        curr.chapters.forEach(function (ch) {
+          ch.lessons.forEach(function (l) {
+            var v = byLesson[l.id];
+            if (!v) return;
+            var same = (l.videoType || 'none') === (v.videoType || 'none') &&
+              (l.videoUrl || '') === (v.videoUrl || '') &&
+              (l.videoDocId || '') === (v.videoDocId || '') &&
+              (l.videoKey || '') === (v.videoKey || '') &&
+              (Number(l.videoChunkCount) || 0) === (Number(v.videoChunkCount) || 0) &&
+              (l.videoUpdatedAt || '') === (v.updatedAt || '');
+            if (!same) {
+              l.videoType = v.videoType || 'none';
+              l.videoUrl = v.videoUrl || '';
+              l.videoPath = v.videoPath || '';
+              l.videoKey = v.videoKey || '';
+              l.videoDocId = v.videoDocId || '';
+              l.videoName = v.videoName || '';
+              l.videoSize = Number(v.videoSize) || 0;
+              l.videoMimeType = v.videoMimeType || '';
+              l.videoChunkCount = Number(v.videoChunkCount) || 0;
+              l.videoUpdatedAt = v.updatedAt || '';
+              changed = true;
+            }
+          });
+        });
+        if (changed) {
+          writeLS(LS.curriculum, curr);
+          emit('roverAcademySync', { collection: 'curriculum', source: 'videos' });
+        }
+      }, function (err) { console.warn('Academy videos sync note:', err && err.message); });
 
       // Settings doc
       window.db.collection('learning_content').doc('academy_settings').onSnapshot(function (d) {
