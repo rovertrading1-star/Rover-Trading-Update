@@ -45,7 +45,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [enrollName, setEnrollName] = useState('');
   const [enrollEmail, setEnrollEmail] = useState('');
   const [enrollPhone, setEnrollPhone] = useState('');
-  const [enrollCourse, setEnrollCourse] = useState('Standard Course - R150');
+  const [enrollCourse, setEnrollCourse] = useState('Standard Course - R350');
   const [enrollSubmitting, setEnrollSubmitting] = useState(false);
   const [enrollMessage, setEnrollMessage] = useState<string | null>(null);
 
@@ -430,7 +430,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
                 <h3 className="text-xl font-bold text-white">Standard</h3>
                 <div className="my-4">
-                  <span className="text-3xl font-extrabold text-white">R150</span>
+                  <span className="text-3xl font-extrabold text-white">R350</span>
                   <span className="text-xs text-[#94a69a] ml-1">one-time</span>
                 </div>
                 <p className="text-xs text-[#94a69a] mb-5">Three-week educational program.</p>
@@ -444,7 +444,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <a
                 href="#enroll"
-                onClick={() => setEnrollCourse('Standard Course - R150')}
+                onClick={() => setEnrollCourse('Standard Course - R350')}
                 className="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-bold text-white border border-[#27342e] hover:border-[#a3e635] hover:bg-white/5 transition-all block"
               >
                 Enquire Standard →
@@ -493,7 +493,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </span>
                 <h3 className="text-xl font-bold text-white">Premium</h3>
                 <div className="my-4">
-                  <span className="text-3xl font-extrabold text-white">R600</span>
+                  <span className="text-3xl font-extrabold text-white">R800</span>
                   <span className="text-xs text-[#94a69a] ml-1">one-time</span>
                 </div>
                 <p className="text-xs text-[#94a69a] mb-5">Six-week complete educational program.</p>
@@ -508,7 +508,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
               <a
                 href="#enroll"
-                onClick={() => setEnrollCourse('Premium Course - R600')}
+                onClick={() => setEnrollCourse('Premium Course - R800')}
                 className="mt-6 w-full py-2.5 rounded-xl text-center text-xs font-extrabold bg-[#a3e635] text-black hover:bg-[#bcf95a] transition-all block shadow-[0_0_15px_rgba(163,230,53,0.3)]"
               >
                 Enquire Premium ↗
@@ -1094,9 +1094,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       onChange={(e) => setEnrollCourse(e.target.value)}
                       className="w-full bg-[#15211d] border border-[#27342e] rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-[#a3e635]"
                     >
-                      <option value="Standard Course - R150">Standard Course - R150</option>
+                      <option value="Standard Course - R350">Standard Course - R350</option>
                       <option value="Advanced Course - R250">Advanced Course - R250</option>
-                      <option value="Premium Course - R600">Premium Course - R600</option>
+                      <option value="Premium Course - R800">Premium Course - R800</option>
                     </select>
                   </div>
 

@@ -138,7 +138,7 @@ const INITIAL_ENQUIRIES: Enquiry[] = [
     fullName: 'Boitumelo Molefe',
     email: 'boitumelo@example.com',
     contactNumber: '+27 82 123 4567',
-    course: 'Premium Course - R600',
+    course: 'Premium Course - R800',
     date: new Date('2025-03-01T09:30:00Z').toISOString(),
   },
   {
@@ -146,7 +146,7 @@ const INITIAL_ENQUIRIES: Enquiry[] = [
     fullName: 'Mpho Khumalo',
     email: 'mpho@example.com',
     contactNumber: '+27 71 987 6543',
-    course: 'Standard Course - R150',
+    course: 'Standard Course - R350',
     date: new Date('2025-03-02T11:45:00Z').toISOString(),
   },
 ];

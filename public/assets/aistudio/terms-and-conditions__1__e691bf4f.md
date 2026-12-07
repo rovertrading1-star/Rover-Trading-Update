@@ -128,9 +128,9 @@
 
 7.1 We currently offer the following options, as further described in Annexure A:
 
-7.1.1 **Standard** – a three-week educational programme providing access to all three chapters, trading plan development, trading psychology education, and online Zoom classes, at a Fee of R150; and
+7.1.1 **Standard** – a three-week educational programme providing access to all three chapters, trading plan development, trading psychology education, and online Zoom classes, at a Fee of R350; and
 
-7.1.2 **Premium** – a six-week complete training programme providing access to all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, and community mentorship, at a Fee of R400.
+7.1.2 **Premium** – a six-week complete training programme providing access to all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, and community mentorship, at a Fee of R800.
 
 7.2 Fees are stated in South African Rand and include value-added tax only where we expressly state that we are a registered VAT vendor. Where VAT is not expressly included, Fees exclude VAT.
 
@@ -498,8 +498,8 @@
 
 | Item | Description | Fee |
 | --- | --- | --- |
-| Standard Programme | Three-week educational programme: all three chapters, trading plan development, trading psychology education, online Zoom classes | R150 |
-| Premium Programme | Six-week complete training: all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, community mentorship | R400 |
+| Standard Programme | Three-week educational programme: all three chapters, trading plan development, trading psychology education, online Zoom classes | R350 |
+| Premium Programme | Six-week complete training: all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, community mentorship | R800 |
 | Repeat chapter | Restarting a chapter already presented, per chapter | R100 or R250, being the fee applicable to the chapter concerned |
 | Make-up lesson | Attending a missed Live Session with a subsequent group, per session | R150 |
 | Book — *Read the Market like a Rover* | Printed or digital edition, where available | As quoted at the time of order |

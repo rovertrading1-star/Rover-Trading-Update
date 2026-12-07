@@ -542,6 +542,7 @@
       flex-direction: column;
       justify-content: space-between;
       transition: 0.2s;
+      cursor: pointer;
     }
     .course-card:hover { border-color: rgba(163,230,53,0.4); transform: translateY(-2px); }
     .course-card.selected { border-color: var(--green); background: rgba(163,230,53,0.03); }
@@ -978,7 +979,7 @@
 
         <div class="card-panel" style="margin-bottom:0">
           <h3><span>2.</span> Pay & Upload POP</h3>
-          <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">View the academy's official FNB banking details and upload your Proof of Payment.</p>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">View the academy's official ABSA banking details and upload your Proof of Payment.</p>
           <button class="btn-action btn-outline" style="width:100%" onclick="switchTab('payment')">Go to Payment Tab →</button>
         </div>
 
@@ -1000,11 +1001,11 @@
 
         <form id="courseApplicationForm" style="margin-top:20px;">
           <div class="courses-grid">
-            <div class="course-card" id="cardCourseStandard" onclick="selectCourse('Standard Course (R150)', 150)">
+            <div class="course-card" id="cardCourseStandard" onclick="selectCourse('Standard Course (R350)', 350)">
               <div>
                 <span class="badge badge-blue">Foundation</span>
                 <h3 style="font-size:20px;margin:10px 0 4px">Standard Course</h3>
-                <div style="font-size:24px;font-weight:800;color:var(--green)">R150</div>
+                <div style="font-size:24px;font-weight:800;color:var(--green)">R350</div>
                 <p style="font-size:12px;color:var(--muted);margin-top:6px">Three-week educational program.</p>
                 <ul style="margin:14px 0 14px 18px;font-size:12px;color:#d1d5db">
                   <li>Access to Chapters 1, 2, 3</li>
@@ -1016,26 +1017,28 @@
               <button type="button" class="btn-action btn-outline" style="width:100%;font-size:12px;">Select Standard</button>
             </div>
 
-            <div class="course-card selected" id="cardCourseFull" onclick="selectCourse('Full Program (R400)', 400)">
+            <div class="course-card selected" id="cardCourseFull" onclick="selectCourse('Full Program (R800)', 800)">
               <div>
                 <span class="badge badge-ok">Most Popular</span>
                 <h3 style="font-size:20px;margin:10px 0 4px">Full Program</h3>
-                <div style="font-size:24px;font-weight:800;color:var(--green)">R400</div>
+                <div style="font-size:24px;font-weight:800;color:var(--green)">R800</div>
                 <p style="font-size:12px;color:var(--muted);margin-top:6px">Six-week complete mastery.</p>
                 <ul style="margin:14px 0 14px 18px;font-size:12px;color:#d1d5db">
-                  <li>Full 4 Chapters Curriculum</li>
+                  <li>Full 5 Chapters Curriculum</li>
                   <li>Live interactive group lessons</li>
                   <li>Weekly market analysis</li>
+                  <li>Anytime Video learning access</li>
+                  <li>Progress assignments</li>
                   <li>Practical live learning & Zoom access</li>
                   <li>Community mentorship</li>
                 </ul>
               </div>
-              <button type="button" class="btn-action btn-green" style="width:100%;font-size:12px;">✓ Selected Course</button>
+              <button type="button" class="btn-action btn-green" style="width:100%;font-size:12px;">✓ Selected</button>
             </div>
           </div>
 
-          <input type="hidden" id="appCourseInput" value="Full Program (R400)">
-          <input type="hidden" id="appPriceInput" value="400">
+          <input type="hidden" id="appCourseInput" value="Full Program (R800)">
+          <input type="hidden" id="appPriceInput" value="800">
 
           <div style="margin-top:24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
             <div class="form-group">
@@ -1117,7 +1120,7 @@
             <span>Account Number</span>
             <div>
               <strong style="font-family:monospace;font-size:16px;">4117 7631 69</strong>
-              <button class="copy-pill" onclick="copyText('4117 7631 69')">Copy</button>
+              <button type="button" class="copy-pill" onclick="copyText('4117 7631 69')">Copy</button>
             </div>
           </div>
           <div class="bank-row">
@@ -1128,21 +1131,21 @@
             <span>Branch Code</span>
             <div>
               <strong style="font-family:monospace;">632005</strong>
-              <button class="copy-pill" onclick="copyText('632005')">Copy</button>
+              <button type="button" class="copy-pill" onclick="copyText('632005')">Copy</button>
             </div>
           </div>
            <div class="bank-row">
             <span>PaySharp ID</span>
             <div>
               <strong style="font-family:monospace;">0683708749@ABSA</strong>
-              <button class="copy-pill" onclick="copyText('0683708749@ABSA')">Copy</button>
+              <button type="button" class="copy-pill" onclick="copyText('0683708749@ABSA')">Copy</button>
             </div>
           </div>
           <div class="bank-row">
             <span>Payment Reference</span>
             <div>
               <strong style="color:var(--green);font-family:monospace;font-size:16px;" id="payRefVal">RT10001</strong>
-              <button class="copy-pill" onclick="copyRef()">Copy Reference</button>
+              <button type="button" class="copy-pill" onclick="copyRef()">Copy Reference</button>
             </div>
           </div>
         </div>
@@ -1156,25 +1159,22 @@
         <form id="popUploadForm" style="margin-top:20px;">
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
             <div class="form-group">
-              <label>Select Application</label>
-              <select id="popAppSelect" class="form-control" required>
-                <!-- Rendered dynamically -->
+              <label for="popAmount">Amount Paid (ZAR)</label>
+              <select id="popAmount" class="form-control" required>
+                <option value="350">R350 — Standard Course</option>
+                <option value="800" selected>R800 — Full Program</option>
               </select>
             </div>
             <div class="form-group">
-              <label>Amount Paid (ZAR)</label>
-              <input type="number" id="popAmount" class="form-control" placeholder="400" required>
-            </div>
-            <div class="form-group">
-              <label>Bank Reference / Transaction ID</label>
-              <input type="text" id="popRefInput" class="form-control" placeholder="e.g. FNB-TRX-99410" required>
+              <label for="popRefInput">Bank Reference / Transaction ID</label>
+              <input type="text" id="popRefInput" class="form-control" placeholder="e.g. ABSA-TRX-99410" required>
             </div>
           </div>
 
           <div class="form-group">
-            <label>Upload Proof of Payment (Receipt / Screenshot PDF or Image)</label>
+            <label for="popFileInput">Upload Proof of Payment (Receipt / Screenshot PDF or Image)</label>
             <input type="file" id="popFileInput" class="form-control" accept="image/*,.pdf,application/pdf" style="padding:8px">
-            <small style="color:var(--muted);font-size:11px;margin-top:4px;display:block">Supported formats: JPEG, PNG, PDF. Max size: 5MB.</small>
+            <small style="color:var(--muted);font-size:11px;margin-top:4px;display:block">Supported formats: JPEG, PNG (max 5MB), PDF (max 750KB).</small>
           </div>
 
           <!-- Image Preview -->
@@ -1298,11 +1298,11 @@
               <h2><span>📊</span> Learning Progress & Curriculum Tracking</h2>
               <p style="font-size:13px;color:var(--muted)">Monitored and evaluated live by Lethabo Loate.</p>
             </div>
-            <div style="font-size:24px;font-weight:800;color:var(--green)" id="progressPercentDisplay">75% Complete</div>
+            <div style="font-size:24px;font-weight:800;color:var(--green)" id="progressPercentDisplay">0% Complete</div>
           </div>
 
           <div class="progress-bar-wrap">
-            <div class="progress-bar-fill" id="progressBarFill" style="width:75%"></div>
+            <div class="progress-bar-fill" id="progressBarFill" style="width:0%"></div>
           </div>
 
           <!-- Chapters Checklist -->
@@ -1352,7 +1352,7 @@
               <span class="badge badge-ok">🔒 In-App Reader Active</span>
             </div>
 
-            <div style="position:relative;width:100%;height:800px;border-radius:12px;overflow:hidden;border:1px solid #27342e;background:#0d1613;" oncontextmenu="return false;">
+            <div style="position:relative;width:100%;height:min(800px,75vh);border-radius:12px;overflow:hidden;border:1px solid #27342e;background:#0d1613;" oncontextmenu="return false;">
               <iframe id="docPdfIframe" src="" style="width:100%;height:100%;border:none;" title="Proprietary Learning Document"></iframe>
               <div style="position:absolute;bottom:14px;right:14px;pointer-events:none;background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);padding:4px 12px;border-radius:6px;font-size:10px;color:#94a69a;letter-spacing:1px;font-family:monospace;" id="pdfWatermarkBadge">
                 ROVER TRADING • STUDENT • CONFIDENTIAL
@@ -1610,6 +1610,7 @@
     let currentUser = null;
     let userApplications = [];
     let activeChapter = 1;
+    let selectedPaymentAppId = null;
 
     // Top-Left Navigation Menu Bar Controls
     function toggleTopMenu(e) {
@@ -1639,11 +1640,35 @@
       }
     }
 
+    function escHtml(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function syncUserRecordInStore(updatedUser) {
+      if (!updatedUser || !window.RoverStore) return;
+      window.RoverStore.setCurrentUser(updatedUser);
+      try {
+        const users = window.RoverStore.getUsers();
+        const idx = users.findIndex(u => u.id === updatedUser.id || (u.email && updatedUser.email && u.email.toLowerCase() === updatedUser.email.toLowerCase()));
+        if (idx !== -1) {
+          users[idx] = { ...users[idx], ...updatedUser };
+          window.RoverStore.saveUsers(users);
+        }
+      } catch (e) {}
+    }
+
     function navigateFromMenu(page, tabId) {
       closeTopMenu();
-      const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-      if (currentPage === page || (currentPage === '' && page === 'index.html')) {
-        if (page === 'dashboard.html' && tabId) {
+      const rawPage = (window.location.pathname.split('/').pop() || 'index.html').toLowerCase();
+      const targetPage = page.toLowerCase();
+      const isSamePage = rawPage === targetPage || rawPage === targetPage.replace('.html', '') || (rawPage === '' && targetPage === 'index.html');
+      if (isSamePage) {
+        if (targetPage === 'dashboard.html' && tabId) {
           switchTab(tabId);
           try {
             window.history.replaceState(null, '', `dashboard.html?tab=${tabId}`);
@@ -1683,6 +1708,7 @@
 
     function toggleMenu() {
       const userMenu = document.getElementById('userMenu');
+      if (!userMenu) return;
       userMenu.classList.toggle('show');
       if (userMenu.classList.contains('show')) {
         closeTopMenu();
@@ -1691,8 +1717,9 @@
 
     window.addEventListener('click', function(e) {
       const avatarBtn = document.getElementById('avatarBtn');
-      if (avatarBtn && !avatarBtn.contains(e.target)) {
-        document.getElementById('userMenu').classList.remove('show');
+      const userMenu = document.getElementById('userMenu');
+      if (avatarBtn && userMenu && !avatarBtn.contains(e.target)) {
+        userMenu.classList.remove('show');
       }
       const topMenuWrapper = document.getElementById('topMenuWrapper');
       if (topMenuWrapper && !topMenuWrapper.contains(e.target)) {
@@ -1709,7 +1736,7 @@
     });
 
     function logout() {
-      window.RoverStore.setCurrentUser(null);
+      if (window.RoverStore) window.RoverStore.setCurrentUser(null);
       try {
         if (window.auth && typeof window.auth.signOut === 'function') {
           window.auth.signOut();
@@ -1732,16 +1759,40 @@
     }
 
     function selectCourse(courseName, price) {
-      document.getElementById('appCourseInput').value = courseName;
-      document.getElementById('appPriceInput').value = price;
+      const normalizedPrice = Number(price) === 350 ? 350 : 800;
+      const normalizedName = normalizedPrice === 350 ? 'Standard Course (R350)' : 'Full Program (R800)';
+      selectedPaymentAppId = null;
 
-      document.getElementById('cardCourseStandard').classList.toggle('selected', price === 150);
-      document.getElementById('cardCourseFull').classList.toggle('selected', price === 400);
+      document.getElementById('appCourseInput').value = normalizedName;
+      document.getElementById('appPriceInput').value = String(normalizedPrice);
 
-      document.getElementById('cardCourseStandard').querySelector('button').textContent = price === 150 ? '✓ Selected' : 'Select Standard';
-      document.getElementById('cardCourseFull').querySelector('button').textContent = price === 400 ? '✓ Selected' : 'Select Full Program';
+      const stdCard = document.getElementById('cardCourseStandard');
+      const fullCard = document.getElementById('cardCourseFull');
+      if (stdCard) {
+        stdCard.classList.toggle('selected', normalizedPrice === 350);
+        const stdBtn = stdCard.querySelector('button');
+        if (stdBtn) {
+          stdBtn.textContent = normalizedPrice === 350 ? '✓ Selected' : 'Select Standard';
+          stdBtn.classList.toggle('btn-green', normalizedPrice === 350);
+          stdBtn.classList.toggle('btn-outline', normalizedPrice !== 350);
+        }
+      }
+      if (fullCard) {
+        fullCard.classList.toggle('selected', normalizedPrice === 800);
+        const fullBtn = fullCard.querySelector('button');
+        if (fullBtn) {
+          fullBtn.textContent = normalizedPrice === 800 ? '✓ Selected' : 'Select Full Program';
+          fullBtn.classList.toggle('btn-green', normalizedPrice === 800);
+          fullBtn.classList.toggle('btn-outline', normalizedPrice !== 800);
+        }
+      }
 
-      toast('info', 'Course Selected', courseName);
+      const amountSelect = document.getElementById('popAmount');
+      if (amountSelect && (!amountSelect.dataset.autoFilled || amountSelect.dataset.autoFilled === 'true')) {
+        amountSelect.value = String(normalizedPrice);
+      }
+
+      toast('info', 'Course Selected', normalizedName);
     }
 
     // Security Keyboard Shortcuts Blocker for Learning Document
@@ -1835,6 +1886,8 @@
       const tabParam = urlParams.get('tab');
       if (tabParam && ['overview', 'enquire', 'payment', 'learners', 'journal', 'partner', 'profile'].includes(tabParam)) {
         switchTab(tabParam);
+      } else {
+        switchTab('overview');
       }
     }
 
@@ -1903,32 +1956,57 @@
     }
 
     function updateStatusBadges() {
+      if (!currentUser) return;
       const isPaid = currentUser.paymentStatus === 'paid';
       const isUnderReview = currentUser.paymentStatus === 'under_review';
 
-      let badgeHtml = '';
+      let badgeClass = 'badge-red';
+      let badgeText = '● Pending Payment';
+      let lockText = '🔒';
+
       if (isPaid) {
-        badgeHtml = '<span class="badge badge-ok">✓ Enrolled & Active</span>';
-        document.getElementById('tabLockBadge').textContent = '✓';
+        badgeClass = 'badge-ok';
+        badgeText = '✓ Enrolled & Active';
+        lockText = '✓';
       } else if (isUnderReview) {
-        badgeHtml = '<span class="badge badge-warn">⏳ Payment Under Review</span>';
-        document.getElementById('tabLockBadge').textContent = '⏳';
-      } else {
-        badgeHtml = '<span class="badge badge-red">● Pending Payment</span>';
-        document.getElementById('tabLockBadge').textContent = '🔒';
+        badgeClass = 'badge-warn';
+        badgeText = '⏳ Payment Under Review';
+        lockText = '⏳';
       }
 
-      document.getElementById('headerStatusBadge').outerHTML = `<span class="badge" id="headerStatusBadge">${badgeHtml}</span>`;
-      document.getElementById('ovStatusBadge').innerHTML = badgeHtml;
+      const badgeHtml = `<span class="badge ${badgeClass}">${badgeText}</span>`;
+      const tabLockBadge = document.getElementById('tabLockBadge');
+      if (tabLockBadge) tabLockBadge.textContent = lockText;
+
+      const headerBadge = document.getElementById('headerStatusBadge');
+      if (headerBadge) {
+        headerBadge.className = `badge ${badgeClass}`;
+        headerBadge.textContent = badgeText;
+      }
+      const ovBadge = document.getElementById('ovStatusBadge');
+      if (ovBadge) ovBadge.innerHTML = badgeHtml;
+    }
+
+    function sortApplicationsNewestFirst(apps) {
+      return [...(apps || [])].sort((a, b) => new Date(b.submittedAt || 0) - new Date(a.submittedAt || 0));
+    }
+
+    function resolveAppPricingOption(app) {
+      if (!app) return '800';
+      const p = Number(app.coursePrice);
+      if (p === 350 || p === 150 || p === 250) return '350';
+      if (p === 800 || p === 400 || p === 600) return '800';
+      return /standard/i.test(app.course || '') ? '350' : '800';
     }
 
     // Render Applications History
     function renderApplications() {
       if (!currentUser) return;
-      const apps = window.RoverStore.getApplicationsForUser(currentUser.id);
+      const apps = sortApplicationsNewestFirst(window.RoverStore.getApplicationsForUser(currentUser.id));
       userApplications = apps;
 
       const tbody = document.getElementById('appHistoryBody');
+      if (!tbody) return;
       if (!apps || apps.length === 0) {
         tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:30px">No course applications submitted yet. Select a course above to apply!</td></tr>`;
         return;
@@ -1937,29 +2015,32 @@
       tbody.innerHTML = apps.map(a => {
         let statusBadge = '';
         let actionBtn = '';
+        const safeId = escHtml(a.id);
 
         if (a.status === 'accepted') {
           statusBadge = '<span class="badge badge-ok">✓ Accepted & Enrolled</span>';
-          actionBtn = `<button class="btn-action btn-green" style="font-size:11px;padding:6px 12px" onclick="switchTab('learners')">Open Portal ↗</button>`;
+          actionBtn = `<button type="button" class="btn-action btn-green" style="font-size:11px;padding:6px 12px" onclick="switchTab('learners')">Open Portal ↗</button>`;
         } else if (a.status === 'under_review') {
           statusBadge = '<span class="badge badge-warn">⏳ Payment Under Review</span>';
           actionBtn = `<span style="font-size:11px;color:var(--warn)">Reviewing POP...</span>`;
         } else if (a.status === 'declined') {
           statusBadge = '<span class="badge badge-red">✕ Declined</span>';
-          actionBtn = `<button class="btn-action btn-outline" style="font-size:11px;padding:6px 12px" onclick="switchTab('payment')">Re-submit POP</button>`;
+          actionBtn = `<button type="button" class="btn-action btn-outline" style="font-size:11px;padding:6px 12px" onclick="proceedToPayFor('${safeId}')">Re-submit POP</button>`;
         } else {
           statusBadge = '<span class="badge badge-blue">● Awaiting Payment</span>';
-          actionBtn = `<button class="btn-action btn-green" style="font-size:11px;padding:6px 12px" onclick="proceedToPayFor('${a.id}')">Pay Now ↗</button>`;
+          actionBtn = `<button type="button" class="btn-action btn-green" style="font-size:11px;padding:6px 12px" onclick="proceedToPayFor('${safeId}')">Pay Now ↗</button>`;
         }
 
-        const popDisplay = a.popReference ? `<strong style="font-family:monospace;color:var(--green)">${a.popReference}</strong>` : '<span style="color:var(--muted)">Not submitted</span>';
+        const popDisplay = a.popReference
+          ? `<strong style="font-family:monospace;color:var(--green)">${escHtml(a.popReference)}</strong>`
+          : '<span style="color:var(--muted)">Not submitted</span>';
 
         return `
           <tr>
-            <td style="font-family:monospace">${a.id}</td>
-            <td><strong>${a.course}</strong></td>
-            <td>R${a.coursePrice || 400}</td>
-            <td>${new Date(a.submittedAt).toLocaleDateString()}</td>
+            <td style="font-family:monospace">${safeId}</td>
+            <td><strong>${escHtml(a.course)}</strong></td>
+            <td>R${Number(a.coursePrice) || 800}</td>
+            <td>${a.submittedAt ? new Date(a.submittedAt).toLocaleDateString() : '—'}</td>
             <td>${statusBadge}</td>
             <td>${popDisplay}</td>
             <td>${actionBtn}</td>
@@ -1968,29 +2049,87 @@
       }).join('');
     }
 
+    function syncPopAmountForSelectedApp(force = false) {
+      const sel = document.getElementById('popAppSelect');
+      const amountSelect = document.getElementById('popAmount');
+      if (!sel || !amountSelect) return;
+      const app = userApplications.find(a => a.id === sel.value);
+      if (!app) return;
+      const optionVal = resolveAppPricingOption(app);
+      if (force || !amountSelect.value || amountSelect.dataset.autoFilled !== 'false') {
+        amountSelect.value = optionVal;
+        amountSelect.dataset.autoFilled = 'true';
+      }
+    }
+
     function proceedToPayFor(appId) {
+      selectedPaymentAppId = appId;
       switchTab('payment');
       const sel = document.getElementById('popAppSelect');
-      if (sel) sel.value = appId;
+      if (sel && appId) {
+        sel.value = appId;
+        syncPopAmountForSelectedApp(true);
+      }
     }
 
     // Render Payment Tab Options
-    function renderPaymentTab() {
+    function renderPaymentTab(preferredAppId) {
       if (!currentUser) return;
-      const apps = window.RoverStore.getApplicationsForUser(currentUser.id);
+      const apps = sortApplicationsNewestFirst(window.RoverStore.getApplicationsForUser(currentUser.id));
+      userApplications = apps;
       const sel = document.getElementById('popAppSelect');
+      if (!sel) return;
       sel.innerHTML = '';
 
       if (apps.length === 0) {
         sel.innerHTML = `<option value="">No applications found. Please apply first.</option>`;
-      } else {
-        apps.forEach(a => {
-          const opt = document.createElement('option');
-          opt.value = a.id;
-          opt.textContent = `${a.course} (R${a.coursePrice}) - Status: ${a.status}`;
-          sel.appendChild(opt);
-        });
+        const amountSelect = document.getElementById('popAmount');
+        const appPriceInput = document.getElementById('appPriceInput');
+        if (amountSelect && appPriceInput && (appPriceInput.value === '350' || appPriceInput.value === '800')) {
+          amountSelect.value = appPriceInput.value;
+        }
+        return;
       }
+
+      apps.forEach(a => {
+        const opt = document.createElement('option');
+        opt.value = a.id;
+        opt.textContent = `${a.course} (R${a.coursePrice || resolveAppPricingOption(a)}) - Status: ${a.status}`;
+        sel.appendChild(opt);
+      });
+
+      const targetId = preferredAppId || selectedPaymentAppId;
+      const selectedCourseInput = document.getElementById('appCourseInput');
+      const selectedCourseName = selectedCourseInput ? selectedCourseInput.value : '';
+
+      let chosenApp = targetId ? apps.find(a => a.id === targetId) : null;
+      if (!chosenApp && selectedCourseName) {
+        chosenApp = apps.find(a => a.course === selectedCourseName && (a.status === 'pending_payment' || a.status === 'declined'))
+          || apps.find(a => a.course === selectedCourseName);
+      }
+      if (!chosenApp) {
+        chosenApp = apps.find(a => a.status === 'pending_payment' || a.status === 'declined') || apps[0];
+      }
+
+      if (chosenApp) {
+        sel.value = chosenApp.id;
+        selectedPaymentAppId = chosenApp.id;
+        syncPopAmountForSelectedApp();
+      }
+    }
+
+    const popAppSelectEl = document.getElementById('popAppSelect');
+    if (popAppSelectEl) {
+      popAppSelectEl.addEventListener('change', function() {
+        selectedPaymentAppId = this.value || null;
+        syncPopAmountForSelectedApp(true);
+      });
+    }
+    const popAmountEl = document.getElementById('popAmount');
+    if (popAmountEl) {
+      popAmountEl.addEventListener('change', function() {
+        this.dataset.autoFilled = 'false';
+      });
     }
 
     // Submit Application Form Handler (Non-blocking & bulletproof)
@@ -1999,9 +2138,6 @@
       const btn = document.getElementById('btnSubmitApp');
 
       try {
-        btn.disabled = true;
-        btn.textContent = 'Submitting application...';
-
         if (!currentUser) {
           currentUser = window.RoverStore ? window.RoverStore.getCurrentUser() : null;
         }
@@ -2010,10 +2146,19 @@
           return;
         }
 
-        const course = document.getElementById('appCourseInput').value || 'Full Program (R400)';
-        const price = parseInt(document.getElementById('appPriceInput').value) || (course.includes('400') ? 400 : 150);
+        const rawPrice = parseInt(document.getElementById('appPriceInput').value, 10);
+        const price = rawPrice === 350 ? 350 : 800;
+        const course = price === 350 ? 'Standard Course (R350)' : 'Full Program (R800)';
         const phone = document.getElementById('appApplicantPhone').value.trim();
         const notes = document.getElementById('appNotes').value.trim();
+
+        if (!phone) {
+          toast('warning', 'Phone Required', 'Please provide a contact phone / WhatsApp number.');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = 'Submitting application...';
 
         const newApp = await window.RoverStore.submitApplication({
           userId: currentUser.id,
@@ -2026,14 +2171,24 @@
           notes: notes
         });
 
+        document.getElementById('appNotes').value = '';
+
+        if (newApp && newApp.id) {
+          selectedPaymentAppId = newApp.id;
+        }
+
         toast('success', 'Application Submitted!', 'Proceeding to payment details...');
         renderApplications();
-        renderPaymentTab();
+        renderPaymentTab(newApp ? newApp.id : selectedPaymentAppId);
 
         setTimeout(() => {
           switchTab('payment');
           const sel = document.getElementById('popAppSelect');
-          if (sel && newApp) sel.value = newApp.id;
+          if (sel && newApp) {
+            sel.value = newApp.id;
+            selectedPaymentAppId = newApp.id;
+            syncPopAmountForSelectedApp(true);
+          }
         }, 300);
       } catch (err) {
         console.error("Application submission failed:", err);
@@ -2049,6 +2204,20 @@
     let currentPopAttachmentType = null;
     let currentPopAttachmentName = null;
 
+    function resetPopAttachmentPreview() {
+      currentPopAttachment = null;
+      currentPopAttachmentType = null;
+      currentPopAttachmentName = null;
+      const previewImg = document.getElementById('popPreviewImg');
+      const previewWrap = document.getElementById('popPreviewWrap');
+      const pdfPreviewWrap = document.getElementById('popPdfPreviewWrap');
+      const fileInput = document.getElementById('popFileInput');
+      if (previewImg) previewImg.src = '';
+      if (previewWrap) previewWrap.style.display = 'none';
+      if (pdfPreviewWrap) pdfPreviewWrap.style.display = 'none';
+      if (fileInput) fileInput.value = '';
+    }
+
     document.getElementById('popFileInput').addEventListener('change', function(e) {
       const file = e.target.files[0];
       const previewImg = document.getElementById('popPreviewImg');
@@ -2063,7 +2232,13 @@
 
       if (!file) return;
 
+      const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
       if (file.type.startsWith('image/')) {
+        if (file.size > 5 * 1024 * 1024) {
+          toast('warning', 'Image Too Large', 'Please upload an image under 5MB.');
+          e.target.value = '';
+          return;
+        }
         const reader = new FileReader();
         reader.onload = function(evt) {
           const img = new Image();
@@ -2096,7 +2271,7 @@
           img.src = evt.target.result;
         };
         reader.readAsDataURL(file);
-      } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+      } else if (isPdf) {
         if (file.size > 750 * 1024) {
           toast('warning', 'PDF Too Large', 'Please upload a PDF under 750KB or take a screenshot.');
           e.target.value = '';
@@ -2114,6 +2289,9 @@
           }
         };
         reader.readAsDataURL(file);
+      } else {
+        toast('warning', 'Unsupported File', 'Please upload a JPEG, PNG, or PDF proof of payment.');
+        e.target.value = '';
       }
     });
 
@@ -2124,7 +2302,8 @@
 
       try {
         const appId = document.getElementById('popAppSelect').value;
-        const amount = parseInt(document.getElementById('popAmount').value);
+        const rawAmount = parseInt(document.getElementById('popAmount').value, 10);
+        const amount = rawAmount === 350 ? 350 : 800;
         const ref = document.getElementById('popRefInput').value.trim();
 
         if (!appId) {
@@ -2150,9 +2329,14 @@
 
         if (currentUser) {
           currentUser.paymentStatus = 'under_review';
-          window.RoverStore.setCurrentUser(currentUser);
+          syncUserRecordInStore(currentUser);
           updateStatusBadges();
         }
+
+        document.getElementById('popRefInput').value = '';
+        resetPopAttachmentPreview();
+        const amountSelect = document.getElementById('popAmount');
+        if (amountSelect) amountSelect.dataset.autoFilled = 'true';
 
         toast('success', 'Proof of Payment Received!', 'Our admins will review your payment and unlock the Learners Portal.');
 
@@ -2171,6 +2355,8 @@
 
     // Render Learners Tab
     function renderLearnersTab() {
+      if (!currentUser) return;
+      userApplications = sortApplicationsNewestFirst(window.RoverStore.getApplicationsForUser(currentUser.id));
       const isAccepted = currentUser.paymentStatus === 'paid' || userApplications.some(a => a.status === 'accepted');
 
       const lockedNotice = document.getElementById('learnersLockedNotice');
@@ -2222,25 +2408,26 @@
         addList.innerHTML = otherMeetings.map(m => {
           let mUrl = m.zoomUrl || 'https://zoom.us';
           if (!/^https?:\/\//i.test(mUrl)) mUrl = 'https://' + mUrl;
+          const safeUrl = escHtml(mUrl);
           const isCurrPrimary = primaryMeeting && primaryMeeting.id === m.id;
           return `
             <div style="background:var(--card);border:1px solid ${isCurrPrimary ? 'rgba(163,230,53,0.4)' : 'var(--border)'};border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;position:relative;">
               ${isCurrPrimary ? '<span style="position:absolute;top:12px;right:12px;font-size:10px;font-weight:700;color:var(--green);background:rgba(163,230,53,0.12);border:1px solid rgba(163,230,53,0.3);padding:2px 8px;border-radius:12px;">★ Featured</span>' : ''}
               <div>
-                <strong style="font-size:15px;color:#fff;display:block;margin-bottom:4px;padding-right:70px;">${m.topic}</strong>
-                <div style="font-size:12px;color:var(--green);font-weight:600;margin-bottom:8px;">${m.scheduleDate} • ${m.scheduleTime}</div>
+                <strong style="font-size:15px;color:#fff;display:block;margin-bottom:4px;padding-right:70px;">${escHtml(m.topic)}</strong>
+                <div style="font-size:12px;color:var(--green);font-weight:600;margin-bottom:8px;">${escHtml(m.scheduleDate)} • ${escHtml(m.scheduleTime)}</div>
                 <div style="font-size:11px;color:var(--muted);margin-bottom:12px;">
-                  ID: <span style="font-family:monospace;color:#fff">${m.meetingId || '—'}</span> &nbsp;|&nbsp; 
-                  Pass: <span style="font-family:monospace;color:var(--green)">${m.passcode || '—'}</span> &nbsp;|&nbsp; 
-                  By: <span style="color:#fff">${m.instructor || 'Lethabo Loate'}</span>
+                  ID: <span style="font-family:monospace;color:#fff">${escHtml(m.meetingId || '—')}</span> &nbsp;|&nbsp; 
+                  Pass: <span style="font-family:monospace;color:var(--green)">${escHtml(m.passcode || '—')}</span> &nbsp;|&nbsp; 
+                  By: <span style="color:#fff">${escHtml(m.instructor || 'Lethabo Loate')}</span>
                 </div>
-                ${m.instructions ? `<div style="font-size:11px;color:var(--muted);font-style:italic;margin-bottom:12px;">Note: ${m.instructions}</div>` : ''}
+                ${m.instructions ? `<div style="font-size:11px;color:var(--muted);font-style:italic;margin-bottom:12px;">Note: ${escHtml(m.instructions)}</div>` : ''}
               </div>
               <div style="display:flex;gap:8px;margin-top:8px;">
-                <a href="${mUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-green" style="flex:1;text-align:center;font-size:12px;padding:8px 12px;text-decoration:none;">
+                <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="btn-action btn-green" style="flex:1;text-align:center;font-size:12px;padding:8px 12px;text-decoration:none;">
                   Join Class ↗
                 </a>
-                <button type="button" class="btn-action btn-outline" style="font-size:12px;padding:8px 12px;" onclick="copyText('${mUrl}')">
+                <button type="button" class="btn-action btn-outline" style="font-size:12px;padding:8px 12px;" data-copy-url="${safeUrl}" onclick="copyText(this.dataset.copyUrl)">
                   Copy Link
                 </button>
               </div>
@@ -2254,7 +2441,7 @@
 
       // 2. Render Progress Tracking
       const prog = window.RoverStore.getProgressForUser(currentUser.id);
-      const pct = prog.overallProgress || 25;
+      const pct = typeof prog.overallProgress === 'number' ? prog.overallProgress : 0;
       document.getElementById('progressPercentDisplay').textContent = `${pct}% Complete`;
       document.getElementById('progressBarFill').style.width = `${pct}%`;
       document.getElementById('instructorEvalDisplay').textContent = `"${prog.instructorEvaluation || 'Welcome to the academy! Complete Chapter 1 reading.'}"`;
@@ -2315,10 +2502,15 @@
         }
 
         if (docData.pdfDataUrl) {
-          document.getElementById('docPdfIframe').src = `${docData.pdfDataUrl}#toolbar=0&navpanes=0&scrollbar=1`;
+          const iframe = document.getElementById('docPdfIframe');
+          const targetSrc = `${docData.pdfDataUrl}#toolbar=0&navpanes=0&scrollbar=1`;
+          if (iframe && iframe.dataset.loadedSrc !== targetSrc) {
+            iframe.src = targetSrc;
+            iframe.dataset.loadedSrc = targetSrc;
+          }
         }
 
-        if (currentDocViewMode === 'pdf') {
+        if (docData.pdfDataUrl && currentDocViewMode === 'pdf') {
           pdfWrap.style.display = 'block';
           readerBox.style.display = 'none';
           document.getElementById('btnViewPdf').className = 'btn-action btn-green';
@@ -2361,8 +2553,8 @@
             <span style="font-size:12px;color:var(--green);font-weight:800;text-transform:uppercase;">CHAPTER 0${chapter.number}</span>
             <span style="font-size:11px;color:var(--muted)">Exclusive Educational Material</span>
           </div>
-          <h2 style="font-size:22px;margin-bottom:8px;font-family:'Manrope',sans-serif">${chapter.title}</h2>
-          <p style="font-size:13px;color:var(--muted);font-style:italic;margin-bottom:20px">${chapter.summary || ''}</p>
+          <h2 style="font-size:22px;margin-bottom:8px;font-family:'Manrope',sans-serif">${escHtml(chapter.title)}</h2>
+          <p style="font-size:13px;color:var(--muted);font-style:italic;margin-bottom:20px">${escHtml(chapter.summary || '')}</p>
           <div>${chapter.content}</div>
         `;
       }
@@ -2376,16 +2568,43 @@
           const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveApplications(cloudApps);
           renderApplications();
+          const paymentTab = document.getElementById('tab-payment');
+          if (paymentTab && paymentTab.style.display === 'block') {
+            renderPaymentTab(selectedPaymentAppId);
+          }
 
-          // Check if this student got accepted
-          const myApp = cloudApps.find(a => a.userId === currentUser.id && a.status === 'accepted');
-          if (myApp && currentUser.paymentStatus !== 'paid') {
+          const myApps = cloudApps.filter(a => a.userId === currentUser.id);
+          const acceptedApp = myApps.find(a => a.status === 'accepted');
+          if (acceptedApp && currentUser.paymentStatus !== 'paid') {
             currentUser.paymentStatus = 'paid';
-            currentUser.enrolledCourse = myApp.course;
-            window.RoverStore.setCurrentUser(currentUser);
+            currentUser.enrolledCourse = acceptedApp.course;
+            syncUserRecordInStore(currentUser);
             updateStatusBadges();
             renderLearnersTab();
             toast('success', 'Application Accepted!', 'Congratulations! Your enrollment is approved and the Learners Portal is unlocked!');
+          } else if (!acceptedApp && currentUser.paymentStatus === 'under_review' && myApps.length > 0 && myApps.every(a => a.status === 'declined')) {
+            currentUser.paymentStatus = 'unpaid';
+            syncUserRecordInStore(currentUser);
+            updateStatusBadges();
+            toast('warning', 'Application Declined', 'Your proof of payment could not be verified. Please re-submit your POP.');
+          }
+        }
+      });
+
+      // Listen to User Profile / Payment Status updates from Admin
+      db.collection('users').onSnapshot(snap => {
+        if (!snap.empty && currentUser) {
+          const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          window.RoverStore.saveUsers(cloudUsers);
+          const freshUser = cloudUsers.find(u => u.id === currentUser.id || (u.email && currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase()));
+          if (freshUser) {
+            const prevStatus = currentUser.paymentStatus;
+            currentUser = { ...currentUser, ...freshUser };
+            window.RoverStore.setCurrentUser(currentUser);
+            if (prevStatus !== currentUser.paymentStatus) {
+              updateStatusBadges();
+              renderLearnersTab();
+            }
           }
         }
       });
@@ -2476,7 +2695,7 @@
           if (document.getElementById('ovCell')) document.getElementById('ovCell').textContent = currentUser.cellNumber || 'Not provided';
           if (document.getElementById('appApplicantName')) document.getElementById('appApplicantName').value = fullName;
           if (document.getElementById('appApplicantPhone')) document.getElementById('appApplicantPhone').value = currentUser.cellNumber || '';
-          if (document.getElementById('docWatermarkText')) document.getElementById('docWatermarkText').textContent = `ROVER TRADING • ${currentUser.firstName.toUpperCase()} • ${currentUser.accountNumber || 'RT10001'}`;
+          if (document.getElementById('docWatermarkText')) document.getElementById('docWatermarkText').textContent = `ROVER TRADING • ${(currentUser.firstName || 'STUDENT').toUpperCase()} • ${currentUser.accountNumber || 'RT10001'}`;
 
           toast('success', 'Profile Updated!', 'Your name and cell phone number have been saved.');
         } catch (err) {

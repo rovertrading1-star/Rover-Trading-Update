@@ -28,7 +28,7 @@ A full video learning course built into the student portal, for **paid-up studen
   - **About Section**: Core educational philosophy (Market understanding, Practice, Discipline).
   - **Structured Curriculum**: Three progressive learning chapters (Foundations, Advanced Analysis, Psychology & Plans).
   - **Book Edition Modal**: Preview "Read the Market like a Rover" book edition by Lethabo Loate.
-  - **Course Investment / Pricing**: Standard (R150), Advanced (R250), Premium (R600), and Signals (Coming Soon).
+  - **Course Investment / Pricing**: Standard (R350), Advanced (R250), Premium (R800), and Signals (Coming Soon).
   - **Weekly Timetable**: Scheduled group sessions, Sunday pre-class briefings, and live practice weeks.
   - **Student Reviews**: Real-time average rating calculation, verified reviews display, and interactive submission form.
   - **Enrollment Form**: Instant inquiry submission and confirmation.

@@ -152,7 +152,7 @@ const SEED_USERS = [
     cellNumber: "+27 81 234 5678",
     password: "password123",
     paymentStatus: "paid",
-    enrolledCourse: "Full Program (R400)",
+    enrolledCourse: "Full Program (R800)",
     role: "student",
     createdAt: new Date("2025-02-10T14:30:00Z").toISOString()
   },
@@ -165,7 +165,7 @@ const SEED_USERS = [
     cellNumber: "+27 72 345 6789",
     password: "password123",
     paymentStatus: "unpaid",
-    enrolledCourse: "Standard Course (R250)",
+    enrolledCourse: "Standard Course (R350)",
     role: "student",
     createdAt: new Date("2025-02-18T10:15:00Z").toISOString()
   },
@@ -178,7 +178,7 @@ const SEED_USERS = [
     cellNumber: "+27 83 456 7890",
     password: "password123",
     paymentStatus: "paid",
-    enrolledCourse: "Full Program (R400)",
+    enrolledCourse: "Full Program (R800)",
     role: "student",
     createdAt: new Date("2025-02-25T16:45:00Z").toISOString()
   }
@@ -193,8 +193,8 @@ const SEED_APPLICATIONS = [
     studentName: "Tshiamo Lesego",
     studentEmail: "tshiamo@rovertrading.com",
     studentPhone: "+27 81 234 5678",
-    course: "Full Program (R400)",
-    coursePrice: 400,
+    course: "Full Program (R800)",
+    coursePrice: 800,
     status: "accepted", // 'pending_payment' | 'under_review' | 'accepted' | 'declined'
     popReference: "RT10001-ABSA-TXN992",
     popDate: "2025-02-11T09:30:00Z",
@@ -209,8 +209,8 @@ const SEED_APPLICATIONS = [
     studentName: "Naledi Khumalo",
     studentEmail: "naledi@example.com",
     studentPhone: "+27 72 345 6789",
-    course: "Standard Course (R250)",
-    coursePrice: 250,
+    course: "Standard Course (R350)",
+    coursePrice: 350,
     status: "under_review",
     popReference: "RT10002-EFT-PAY",
     popDate: "2025-02-19T08:45:00Z",
@@ -902,7 +902,7 @@ export const RoverStore = {
       ``,
       `Next Steps to Get Started:`,
       `1. Sign in to your Student Portal here: ${LOGIN_PORTAL_URL}`,
-      `2. Choose your course package (Standard Course — R150 or Full Program — R400)`,
+      `2. Choose your course package (Standard Course — R350 or Full Program — R800)`,
       `3. Submit your Proof of Payment using your account number ${accNum} as the reference to unlock the Learners Portal and live Zoom sessions.`,
       ``,
       `If you have any questions, reply to this email or reach us on WhatsApp at +27 68 370 8749.`,
@@ -1046,8 +1046,8 @@ export const RoverStore = {
       studentName: appData.studentName || 'Student',
       studentEmail: appData.studentEmail || '',
       studentPhone: appData.studentPhone || '',
-      course: appData.course || 'Full Program (R400)',
-      coursePrice: appData.coursePrice || (appData.course && appData.course.includes('400') ? 400 : 250),
+      course: appData.course || 'Full Program (R800)',
+      coursePrice: appData.coursePrice || (appData.course && appData.course.includes('800') ? 800 : 350),
       status: 'pending_payment', // pending_payment -> under_review -> accepted / declined
       popReference: '',
       popDate: null,
