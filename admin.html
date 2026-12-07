@@ -8,398 +8,231 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%23a3e635' rx='20' width='100' height='100'/><text x='50' y='72' font-size='60' text-anchor='middle' fill='black' font-family='Arial' font-weight='bold'>R</text></svg>">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg: #070c0b;
+      --surface: #0c1412;
       --card: #101917;
-      --card-2: #15211d;
-      --border: #27342e;
+      --card-2: #141f1c;
+      --border: #23302b;
+      --border-strong: #2f403a;
       --green: #a3e635;
-      --green-glow: rgba(163,230,53,0.3);
-      --white: #f6faf7;
-      --muted: #94a69a;
-      --red: #ff7777;
+      --green-soft: rgba(163, 230, 53, 0.12);
+      --green-border: rgba(163, 230, 53, 0.28);
+      --white: #f4f8f5;
+      --text-secondary: #c3d0c8;
+      --muted: #8a9c91;
+      --red: #f87171;
       --warn: #f59e0b;
       --ok: #22c55e;
-      --gold: #ffd700;
+      --gold: #eab308;
       --blue: #60a5fa;
+      --sidebar-w: 256px;
+      --topbar-h: 64px;
     }
-    * { margin:0; padding:0; box-sizing:border-box; }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body { height: 100%; }
     body {
       background: var(--bg);
       color: var(--white);
       font-family: 'DM Sans', sans-serif;
-      min-height: 100vh;
-      line-height: 1.6;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
     }
     a { color: inherit; text-decoration: none; }
     button, input, select, textarea { font: inherit; }
     button { cursor: pointer; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
 
-    /* Nav */
-    .nav {
-      height: 72px;
+    /* Workspace Shell */
+    .admin-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .admin-sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      inset: 0 auto 0 0;
+      z-index: 200;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .sidebar-brand {
+      height: var(--topbar-h);
+      padding: 0 20px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 36px;
-      border-bottom: 1px solid var(--border);
-      background: rgba(7,12,11,0.95);
-      backdrop-filter: blur(12px);
-      position: sticky;
-      top: 0;
-      z-index: 100;
+      gap: 12px;
+      flex-shrink: 0;
     }
-    .logo {
+    .brand-link {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      font-family: 'Manrope', sans-serif;
       font-weight: 800;
-      font-size: 18px;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
     }
     .logo-badge {
-      width: 38px;
-      height: 38px;
-      background: linear-gradient(135deg, var(--green), #65a30d);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #000;
-      font-weight: 800;
-      box-shadow: 0 0 15px var(--green-glow);
-    }
-    .logo span { color: var(--green); }
-    .admin-pill {
-      background: rgba(255,215,0,0.15);
-      border: 1px solid rgba(255,215,0,0.3);
-      color: var(--gold);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      margin-left: 8px;
-    }
-
-    /* Tab navigation */
-    .admin-tabs {
-      display: flex;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      padding: 4px;
-      border-radius: 14px;
-      margin-bottom: 24px;
-      overflow-x: auto;
-    }
-    .admin-tab-btn {
-      padding: 9px 16px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      transition: 0.2s;
-      white-space: nowrap;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .admin-tab-btn:hover { color: #fff; background: rgba(255,255,255,0.04); }
-    .admin-tab-btn.active {
+      width: 30px;
+      height: 30px;
       background: var(--green);
-      color: #000;
-      box-shadow: 0 2px 10px rgba(163,230,53,0.25);
-    }
-
-    /* Main Container */
-    .main { max-width: 1240px; margin: 0 auto; padding: 32px 20px 80px; }
-
-    /* Panels & Badges */
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 28px;
-      margin-bottom: 24px;
-    }
-    .panel h2 {
-      font-family: 'Manrope', sans-serif;
-      font-size: 22px;
-      font-weight: 800;
-      margin-bottom: 14px;
-    }
-
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 50px;
-      font-size: 11px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-    }
-    .badge-ok { background: rgba(34,197,94,0.15); color: var(--ok); border: 1px solid rgba(34,197,94,0.3); }
-    .badge-warn { background: rgba(245,158,11,0.15); color: var(--warn); border: 1px solid rgba(245,158,11,0.3); }
-    .badge-red { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
-    .badge-blue { background: rgba(59,130,246,0.15); color: var(--blue); border: 1px solid rgba(59,130,246,0.3); }
-
-    /* Tables */
-    .data-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin-top: 14px;
-    }
-    .data-table th {
-      text-align: left;
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      background: var(--card-2);
-    }
-    .data-table td {
-      padding: 14px 14px;
-      border-bottom: 1px solid rgba(255,255,255,0.05);
-      font-size: 13px;
-      vertical-align: middle;
-    }
-    .data-table tr:hover { background: rgba(255,255,255,0.02); }
-
-    /* Buttons */
-    .btn-action {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 7px 12px;
       border-radius: 8px;
-      border: 1px solid transparent;
-      font-size: 12px;
-      font-weight: 700;
-      transition: 0.2s;
-    }
-    .btn-accept { background: var(--ok); color: #000; }
-    .btn-accept:hover { background: #4ade80; }
-    .btn-decline { background: rgba(239,68,68,0.15); color: var(--red); border-color: rgba(239,68,68,0.3); }
-    .btn-decline:hover { background: var(--red); color: #000; }
-    .btn-green { background: var(--green); color: #000; font-weight: 800; }
-    .btn-green:hover { background: #d2ffac; }
-    .btn-outline { background: transparent; border-color: var(--border); color: #fff; }
-    .btn-outline:hover { border-color: var(--green); }
-
-    /* Form Inputs */
-    .form-group { margin-bottom: 16px; }
-    .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
-    .form-control {
-      width: 100%;
-      background: var(--card-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      color: #fff;
-      font-size: 13px;
-    }
-    .form-control:focus { outline: none; border-color: var(--green); box-shadow: 0 0 10px rgba(163,230,53,0.15); }
-
-    /* Modals */
-    .modal-backdrop {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.85);
-      backdrop-filter: blur(6px);
-      z-index: 1000;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal-box {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      max-width: 600px;
-      width: 100%;
-      padding: 30px;
-      position: relative;
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    /* Top-Left Navigation Menu Bar */
-    .nav-left-group {
       display: flex;
       align-items: center;
-      gap: 12px;
-      position: relative;
-    }
-    .nav-divider {
-      width: 1px;
-      height: 24px;
-      background: var(--border);
-    }
-    .top-menu-wrapper {
-      position: relative;
-    }
-    .top-menu-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border);
-      color: #fff;
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      user-select: none;
-    }
-    .top-menu-btn:hover, .top-menu-btn.open {
-      background: rgba(234, 179, 8, 0.12);
-      border-color: var(--gold);
-      color: var(--gold);
-      box-shadow: 0 0 16px rgba(234, 179, 8, 0.2);
-    }
-    .top-menu-icon {
-      display: flex;
-      flex-direction: column;
       justify-content: center;
-      gap: 3px;
-      width: 15px;
-      height: 12px;
-    }
-    .top-menu-icon span {
-      display: block;
-      height: 2px;
-      width: 100%;
-      background: currentColor;
-      border-radius: 2px;
-      transition: all 0.25s ease;
-    }
-    .top-menu-btn.open .top-menu-icon span:nth-child(1) {
-      transform: translateY(5px) rotate(45deg);
-    }
-    .top-menu-btn.open .top-menu-icon span:nth-child(2) {
-      opacity: 0;
-    }
-    .top-menu-btn.open .top-menu-icon span:nth-child(3) {
-      transform: translateY(-5px) rotate(-45deg);
-    }
-    .top-menu-role-badge {
-      font-size: 10px;
+      color: #070c0b;
       font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(234, 179, 8, 0.15);
-      color: var(--gold);
-      border: 1px solid rgba(234, 179, 8, 0.35);
-    }
-    .top-menu-caret {
-      font-size: 10px;
-      color: var(--muted);
-      transition: transform 0.2s ease;
-    }
-    .top-menu-btn.open .top-menu-caret {
-      transform: rotate(180deg);
-      color: var(--gold);
-    }
-
-    /* Top Quick Nav */
-    .top-quick-nav {
-      display: flex;
-      align-items: center;
-      gap: 5px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid var(--border);
-      padding: 3px;
-      border-radius: 9px;
-    }
-    .top-quick-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 7px;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--muted);
-      transition: all 0.2s;
-      text-decoration: none;
-    }
-    .top-quick-link:hover {
-      color: #fff;
-      background: rgba(255, 255, 255, 0.06);
-    }
-    .top-quick-link.active {
-      background: var(--card);
-      color: var(--gold);
-      border: 1px solid rgba(234, 179, 8, 0.35);
-    }
-
-    /* Flyout Navigation Panel */
-    .top-menu-flyout {
-      position: absolute;
-      top: calc(100% + 8px);
-      left: 0;
-      width: 360px;
-      background: #0d1513;
-      border: 1px solid rgba(234, 179, 8, 0.3);
-      border-radius: 16px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9), 0 0 24px rgba(234, 179, 8, 0.1);
-      z-index: 9999;
-      display: none;
-      flex-direction: column;
-      overflow: hidden;
-      animation: topMenuPop 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    @keyframes topMenuPop {
-      from { opacity: 0; transform: translateY(-6px) scale(0.98); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .top-menu-flyout.show {
-      display: flex;
-    }
-    .flyout-user-card {
-      padding: 14px 16px;
-      background: linear-gradient(180deg, rgba(38, 32, 20, 0.95), rgba(16, 25, 23, 0.7));
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .flyout-avatar {
-      width: 40px;
-      height: 40px;
-      border-radius: 10px;
-      background: linear-gradient(135deg, var(--gold), #ca8a04);
-      color: #000;
-      font-weight: 800;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       font-size: 15px;
       flex-shrink: 0;
-      box-shadow: 0 0 12px rgba(234, 179, 8, 0.25);
     }
-    .flyout-user-info {
+    .brand-link span { color: var(--green); }
+
+    .sidebar-close-btn {
+      display: none;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      align-items: center;
+      justify-content: center;
+    }
+    .sidebar-close-btn:hover { color: var(--white); border-color: var(--border-strong); }
+
+    .sidebar-nav {
       flex: 1;
+      overflow-y: auto;
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .sidebar-nav::-webkit-scrollbar { width: 4px; }
+    .sidebar-nav::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .nav-group-label {
+      padding: 0 10px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .admin-tab-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      white-space: nowrap;
+    }
+    .admin-tab-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--white);
+    }
+    .admin-tab-btn.active {
+      background: var(--green-soft);
+      border-color: var(--green-border);
+      color: var(--green);
+      font-weight: 600;
+    }
+    .nav-btn-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
       min-width: 0;
     }
-    .flyout-user-name {
-      font-weight: 800;
+    .nav-btn-left svg {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      opacity: 0.78;
+    }
+    .admin-tab-btn.active .nav-btn-left svg { opacity: 1; }
+    .nav-btn-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nav-count {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding: 1px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+    }
+    .admin-tab-btn.active .nav-count {
+      background: rgba(163, 230, 53, 0.2);
+      color: var(--green);
+    }
+
+    /* Sidebar Footer */
+    .sidebar-footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.18);
+    }
+    .sidebar-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 6px;
+    }
+    .flyout-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: var(--card-2);
+      border: 1px solid var(--border-strong);
+      color: var(--green);
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       font-size: 13px;
-      color: #fff;
+      flex-shrink: 0;
+    }
+    .flyout-user-info { flex: 1; min-width: 0; }
+    .flyout-user-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--white);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -408,794 +241,1119 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-top: 2px;
       font-size: 11px;
-    }
-    .flyout-acc-tag {
-      font-family: monospace;
-      font-weight: 700;
-      color: var(--gold);
-      background: rgba(234, 179, 8, 0.12);
-      padding: 1px 5px;
-      border-radius: 4px;
-    }
-    .flyout-close-btn {
-      background: transparent;
-      border: none;
       color: var(--muted);
-      width: 28px;
-      height: 28px;
-      border-radius: 6px;
-      display: flex;
+    }
+    .sidebar-footer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .sidebar-foot-link {
+      display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      font-size: 14px;
-      transition: 0.15s;
+      padding: 7px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
     }
-    .flyout-close-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
+    .sidebar-foot-link:hover { border-color: var(--border-strong); color: var(--white); background: rgba(255,255,255,0.03); }
+    .sidebar-foot-link.danger:hover { border-color: rgba(248, 113, 113, 0.45); color: var(--red); background: rgba(248, 113, 113, 0.08); }
+
+    /* Workspace Right Side */
+    .admin-workspace {
+      flex: 1;
+      margin-left: var(--sidebar-w);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
     }
-    .flyout-scroll-body {
-      max-height: calc(85vh - 160px);
-      overflow-y: auto;
-      padding: 10px;
-    }
-    .flyout-scroll-body::-webkit-scrollbar {
-      width: 5px;
-    }
-    .flyout-scroll-body::-webkit-scrollbar-thumb {
-      background: var(--border);
-      border-radius: 3px;
-    }
-    .flyout-section-title {
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: var(--muted);
-      padding: 8px 10px 4px;
+
+    /* Top Header */
+    .workspace-topbar {
+      height: var(--topbar-h);
+      border-bottom: 1px solid var(--border);
+      background: rgba(7, 12, 11, 0.92);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      padding: 0 28px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 24px;
     }
-    .flyout-item {
+    .topbar-left {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      color: #e5e7eb;
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 600;
-      transition: all 0.15s ease;
-      cursor: pointer;
-      border: 1px solid transparent;
+      gap: 12px;
+      min-width: 0;
     }
-    .flyout-item:hover {
-      background: rgba(255, 255, 255, 0.05);
-      color: #fff;
-      border-color: rgba(255, 255, 255, 0.08);
-      transform: translateX(2px);
-    }
-    .flyout-item.admin-item {
-      color: #fef08a;
-    }
-    .flyout-item.admin-item:hover {
-      background: rgba(234, 179, 8, 0.1);
-      color: var(--gold);
-      border-color: rgba(234, 179, 8, 0.25);
-    }
-    .flyout-item.admin-item.active {
-      background: rgba(234, 179, 8, 0.15);
-      color: var(--gold);
-      border-color: rgba(234, 179, 8, 0.35);
-    }
-    .flyout-item.student-item:hover {
-      background: rgba(163, 230, 53, 0.1);
-      color: var(--green);
-      border-color: rgba(163, 230, 53, 0.25);
-    }
-    .flyout-item .item-icon {
-      font-size: 14px;
-      width: 22px;
-      height: 22px;
-      display: flex;
+    .mobile-menu-trigger {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--white);
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
       align-items: center;
       justify-content: center;
-      border-radius: 6px;
-      background: rgba(255, 255, 255, 0.04);
       flex-shrink: 0;
     }
-    .flyout-footer {
-      padding: 10px 14px;
-      border-top: 1px solid var(--border);
-      background: #09100e;
+    .breadcrumb {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
     }
-    .flyout-logout-btn {
+    .breadcrumb-root { color: var(--muted); font-weight: 500; }
+    .breadcrumb-sep { color: var(--border-strong); }
+    .breadcrumb-current {
+      color: var(--white);
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    /* Main Content Container */
+    .main {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 24px 28px 64px;
+    }
+
+    /* Overview KPI Strip */
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .kpi-item {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      border-top: none;
+      border-bottom: none;
+      border-left: none;
+      text-align: left;
+      transition: background 0.15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .kpi-item:last-child { border-right: none; }
+    .kpi-item:hover { background: rgba(255, 255, 255, 0.025); }
+    .kpi-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .kpi-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-value {
+      font-family: 'Manrope', sans-serif;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--white);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub.highlight { color: var(--green); font-weight: 600; }
+    .kpi-sub.warn { color: var(--warn); font-weight: 600; }
+
+    /* Section Header & Surface Panel */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 18px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .panel h2 {
+      font-family: 'Manrope', sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--white);
+      letter-spacing: -0.015em;
+      margin-bottom: 4px;
+    }
+    .panel-subtitle {
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 68ch;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Status Tags (Clean Rectangular Semantic Labels) */
+    .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      color: #f87171;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.2);
-      padding: 6px 12px;
-      border-radius: 8px;
-      cursor: pointer;
-      transition: 0.2s;
-    }
-    .flyout-logout-btn:hover {
-      background: rgba(239, 68, 68, 0.2);
-      border-color: #f87171;
-      color: #fff;
-    }
-    .flyout-key-hint {
+      padding: 3px 8px;
+      border-radius: 6px;
       font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .badge-ok { background: rgba(34, 197, 94, 0.12); color: #4ade80; border-color: rgba(34, 197, 94, 0.25); }
+    .badge-warn { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.25); }
+    .badge-red { background: rgba(239, 68, 68, 0.12); color: #f87171; border-color: rgba(239, 68, 68, 0.25); }
+    .badge-blue { background: rgba(96, 165, 250, 0.12); color: #93c5fd; border-color: rgba(96, 165, 250, 0.25); }
+    .badge-pending { background: rgba(245, 158, 11, 0.12); color: #fbbf24; border-color: rgba(245, 158, 11, 0.25); }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 0 -4px;
+      padding: 0 4px;
+    }
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .data-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
       color: var(--muted);
-      font-family: monospace;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      white-space: nowrap;
+    }
+    .data-table td {
+      padding: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+    }
+    .data-table tbody tr:last-child td { border-bottom: none; }
+    .data-table tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+
+    /* Buttons */
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+    .btn-action:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-accept { background: var(--ok); color: #051008; font-weight: 700; }
+    .btn-accept:hover:not(:disabled) { background: #4ade80; }
+    .btn-decline { background: rgba(239, 68, 68, 0.12); color: var(--red); border-color: rgba(239, 68, 68, 0.28); }
+    .btn-decline:hover:not(:disabled) { background: rgba(239, 68, 68, 0.22); border-color: var(--red); }
+    .btn-green { background: var(--green); color: #070c0b; font-weight: 700; }
+    .btn-green:hover:not(:disabled) { background: #bef264; }
+    .btn-outline { background: transparent; border-color: var(--border-strong); color: var(--white); }
+    .btn-outline:hover:not(:disabled) { border-color: var(--green); color: var(--green); }
+    .copy-pill {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .copy-pill:hover { border-color: var(--green); color: var(--green); }
+
+    /* Form Controls */
+    .form-group { margin-bottom: 14px; }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .form-control {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      color: var(--white);
+      font-size: 13px;
+      transition: border-color 0.15s ease;
+    }
+    .form-control:focus { outline: none; border-color: var(--green); }
+    select.form-control { min-height: 36px; }
+
+    /* Video Course Manager Split Workspace */
+    .course-note-bar {
+      padding: 12px 14px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+    .course-workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    .course-workspace.editor-open {
+      grid-template-columns: minmax(340px, 0.95fr) minmax(420px, 1.15fr);
+    }
+    .course-chapter-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 12px;
+      background: var(--card-2);
+      overflow: hidden;
+    }
+    .course-chapter-summary {
+      list-style: none;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      font-weight: 600;
+      font-size: 14px;
+      color: var(--white);
+      border-bottom: 1px solid transparent;
+    }
+    .course-chapter-block[open] .course-chapter-summary {
+      border-bottom-color: var(--border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+    .course-chapter-summary::-webkit-details-marker { display: none; }
+    .course-chapter-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .course-lesson-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      transition: background 0.12s ease;
+    }
+    .course-lesson-row:last-child { border-bottom: none; }
+    .course-lesson-row:hover { background: rgba(255, 255, 255, 0.025); }
+    .course-lesson-row.is-editing {
+      background: rgba(163, 230, 53, 0.08);
+    }
+    .lesson-editor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      position: sticky;
+      top: calc(var(--topbar-h) + 16px);
+      max-height: calc(100vh - var(--topbar-h) - 32px);
+      overflow-y: auto;
     }
 
-    @media(max-width: 950px) {
-      .top-quick-nav { display: none; }
+    /* Submissions List */
+    .submission-item {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
     }
-    @media(max-width: 600px) {
-      .top-menu-flyout { width: 92vw; left: 4vw; position: fixed; top: 68px; }
-      .nav-divider { display: none; }
+    .submission-item:first-child { padding-top: 4px; }
+    .submission-item:last-child { border-bottom: none; padding-bottom: 4px; }
+    .submission-body-box {
+      margin-top: 12px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      white-space: pre-wrap;
+    }
+    .submission-stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .submission-stat-cell {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
     }
 
-    @media(max-width:768px) {
-      .nav { padding: 0 16px; }
-      .admin-tabs { width: 100%; }
-      .data-table { font-size: 12px; }
+    /* Learning Document Accordion */
+    .doc-upload-bar {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin: 18px 0 22px;
+    }
+    .doc-chapter-details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-2);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .doc-chapter-details > summary {
+      list-style: none;
+      padding: 12px 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 13.5px;
+    }
+    .doc-chapter-details > summary::-webkit-details-marker { display: none; }
+    .doc-chapter-body {
+      padding: 16px;
+      border-top: 1px solid var(--border);
+      background: var(--card);
+    }
+
+    /* Account Removal Inline Footer */
+    .account-removal-panel {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding: 18px 22px;
+      background: var(--card);
+      border: 1px solid rgba(239, 68, 68, 0.25);
+      border-radius: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(5px);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      max-width: 580px;
+      width: 100%;
+      padding: 26px;
+      position: relative;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 180;
+    }
+    .sidebar-backdrop.show { display: block; }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1120px) {
+      .course-workspace.editor-open {
+        grid-template-columns: 1fr;
+      }
+      .lesson-editor-card {
+        position: static;
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 1024px) {
+      .admin-sidebar {
+        transform: translateX(-100%);
+      }
+      .admin-sidebar.open {
+        transform: translateX(0);
+      }
+      .sidebar-close-btn { display: inline-flex; }
+      .admin-workspace { margin-left: 0; }
+      .mobile-menu-trigger { display: inline-flex; }
+      .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .kpi-item:nth-child(2) { border-right: none; }
+      .kpi-item:nth-child(1), .kpi-item:nth-child(2) { border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 640px) {
+      .workspace-topbar { padding: 0 16px; }
+      .main { padding: 18px 16px 56px; }
+      .panel { padding: 18px; }
+      .kpi-strip { grid-template-columns: 1fr; }
+      .kpi-item { border-right: none; border-bottom: 1px solid var(--border); }
+      .kpi-item:last-child { border-bottom: none; }
     }
   </style>
 
-  <!-- Rover Trading Firebase Cloud Service (Relative for GitHub Pages) -->
   <script src="firebase.js"></script>
 </head>
 <body>
   <div id="toastC"></div>
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeAdminSidebar()"></div>
 
-  <!-- Navbar with Top-Left Navigation Menu Bar -->
-  <nav class="nav">
-    <div class="nav-left-group">
-      <a href="index.html" class="logo">
-        <div class="logo-badge">R</div>
-        <div>ROVER <span>TRADING</span></div>
-      </a>
+  <div class="admin-shell">
+    <!-- Left Navigation Sidebar -->
+    <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin Navigation">
+      <div class="sidebar-brand">
+        <a href="index.html" class="brand-link">
+          <div class="logo-badge">R</div>
+          <div>ROVER <span>TRADING</span></div>
+        </a>
+        <button class="sidebar-close-btn" onclick="closeAdminSidebar()" aria-label="Close sidebar">✕</button>
+      </div>
 
-      <div class="nav-divider"></div>
-
-      <!-- Top-Left Navigation Menu Bar -->
-      <div class="top-menu-wrapper" id="topMenuWrapper">
-        <button class="top-menu-btn" id="topMenuBtn" onclick="toggleTopMenu(event)" aria-expanded="false" aria-label="Portal Navigation Menu">
-          <div class="top-menu-icon" aria-hidden="true">
-            <span></span>
-            <span></span>
-            <span></span>
+      <nav class="sidebar-nav">
+        <div>
+          <div class="nav-group-label">Admissions &amp; Review</div>
+          <div class="nav-list">
+            <button class="admin-tab-btn active" id="btnAdminTabPops" onclick="switchAdminTab('pops')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span class="nav-btn-label">Proof of Payments</span>
+              </span>
+              <span class="nav-count" id="countPendingPops">0</span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabSubmissions" onclick="switchAdminTab('submissions')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+                <span class="nav-btn-label">Tasks &amp; Journal</span>
+              </span>
+              <span class="nav-count" id="countPendingSubmissions">0</span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabMembers" onclick="switchAdminTab('members')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                <span class="nav-btn-label">Members &amp; Accounts</span>
+              </span>
+            </button>
           </div>
-          <span class="top-menu-label">Menu</span>
-          <span class="top-menu-role-badge" id="topMenuRoleBadge">Admin</span>
-          <span class="top-menu-caret">▾</span>
-        </button>
+        </div>
 
-        <!-- Top-Left Flyout Navigation Panel -->
-        <div class="top-menu-flyout" id="topMenuFlyout">
-          <div class="flyout-user-card">
-            <div class="flyout-avatar" id="flyoutAvatarLetter">A</div>
-            <div class="flyout-user-info">
-              <div class="flyout-user-name" id="flyoutUserName">Academy Administrator</div>
-              <div class="flyout-user-meta">
-                <span class="flyout-acc-tag" id="flyoutAccNumber">RT-ADMIN</span>
-                <span class="top-menu-role-badge" id="flyoutRoleBadge">Admin</span>
+        <div>
+          <div class="nav-group-label">Course &amp; Live Classes</div>
+          <div class="nav-list">
+            <button class="admin-tab-btn" id="btnAdminTabCourse" onclick="switchAdminTab('course')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
+                <span class="nav-btn-label">Video Course Manager</span>
+              </span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabLearningDoc" onclick="switchAdminTab('learningDoc')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span class="nav-btn-label">Learning Document</span>
+              </span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabZoom" onclick="switchAdminTab('zoom')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                <span class="nav-btn-label">Zoom Meetings</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="nav-group-label">Progress &amp; Community</div>
+          <div class="nav-list">
+            <button class="admin-tab-btn" id="btnAdminTabProgress" onclick="switchAdminTab('progress')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span class="nav-btn-label">Student Progress</span>
+              </span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabJm" onclick="switchAdminTab('jm')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                <span class="nav-btn-label">JustMarkets Partners</span>
+              </span>
+            </button>
+            <button class="admin-tab-btn" id="btnAdminTabComments" onclick="switchAdminTab('comments')">
+              <span class="nav-btn-left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <span class="nav-btn-label">Comment Moderation</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="flyout-avatar" id="flyoutAvatarLetter">A</div>
+          <div class="flyout-user-info">
+            <div class="flyout-user-name" id="flyoutUserName">Academy Administrator</div>
+            <div class="flyout-user-meta">
+              <span class="mono" id="flyoutAccNumber">RT-ADMIN</span>
+              <span>·</span>
+              <span id="flyoutRoleBadge">Admin</span>
+            </div>
+          </div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <a href="dashboard.html" class="sidebar-foot-link">Student View</a>
+          <button type="button" class="sidebar-foot-link danger" onclick="logout()">Sign Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="admin-workspace">
+      <header class="workspace-topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-trigger" onclick="openAdminSidebar()" aria-label="Open navigation">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div class="breadcrumb">
+            <span class="breadcrumb-root">Admin Center</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-current" id="adminBreadcrumbTitle">Proof of Payments</span>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <a href="index.html" class="btn-action btn-outline">Public Site</a>
+          <a href="academy.html" target="_blank" rel="noopener noreferrer" class="btn-action btn-green">Preview Academy ↗</a>
+        </div>
+      </header>
+
+      <main class="main">
+        <!-- Quick Operational Overview -->
+        <section class="kpi-strip" aria-label="Operations Summary">
+          <button type="button" class="kpi-item" onclick="switchAdminTab('pops')">
+            <span class="kpi-label">Pending Admissions</span>
+            <div class="kpi-row">
+              <span class="kpi-value" id="kpiPendingPops">0</span>
+              <span class="kpi-sub warn" id="kpiPendingPopsHint">Needs review</span>
+            </div>
+          </button>
+          <button type="button" class="kpi-item" onclick="switchAdminTab('submissions')">
+            <span class="kpi-label">Task &amp; Journal Queue</span>
+            <div class="kpi-row">
+              <span class="kpi-value" id="kpiPendingSubs">0</span>
+              <span class="kpi-sub">Awaiting feedback</span>
+            </div>
+          </button>
+          <button type="button" class="kpi-item" onclick="switchAdminTab('members')">
+            <span class="kpi-label">Enrolled Students</span>
+            <div class="kpi-row">
+              <span class="kpi-value" id="kpiEnrolledStudents">0</span>
+              <span class="kpi-sub highlight" id="kpiTotalMembersHint">0 total accounts</span>
+            </div>
+          </button>
+          <button type="button" class="kpi-item" onclick="switchAdminTab('course')">
+            <span class="kpi-label">Academy Videos Synced</span>
+            <div class="kpi-row">
+              <span class="kpi-value" id="kpiUploadedVideos">0/20</span>
+              <span class="kpi-sub">4 chapters</span>
+            </div>
+          </button>
+        </section>
+
+        <!-- TAB 1: PROOF OF PAYMENTS & ADMISSIONS REVIEW -->
+        <div id="adminTab-pops" class="admin-content">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Proof of Payments &amp; Admissions</h2>
+                <p class="panel-subtitle">Review bank payment references and approve student admissions. Approving automatically unlocks the Learners Portal.</p>
+              </div>
+              <div class="toolbar">
+                <select id="popFilterSelect" class="form-control" style="width:auto;" onchange="renderPopsTable()">
+                  <option value="all">All Applications</option>
+                  <option value="under_review" selected>Pending Review</option>
+                  <option value="accepted">Accepted / Enrolled</option>
+                  <option value="pending_payment">Awaiting Payment</option>
+                  <option value="declined">Declined</option>
+                </select>
               </div>
             </div>
-            <button class="flyout-close-btn" onclick="closeTopMenu()" title="Close menu (Esc)">✕</button>
-          </div>
 
-          <div class="flyout-scroll-body">
-            <!-- Admin Operations Links -->
-            <div class="flyout-section-title">
-              <span style="color:var(--gold)">Admin Operations</span>
-              <span class="section-tag" style="color:var(--gold);background:rgba(234,179,8,0.15)">Control Panel</span>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>App ID</th>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Amount</th>
+                    <th>POP Reference</th>
+                    <th>Submitted</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="popsTableBody"></tbody>
+              </table>
             </div>
-            <div class="flyout-item admin-item" id="mItemPops" onclick="navigateFromMenu('admin.html', 'pops')">
-              <span class="item-icon">💳</span>
-              <span>Proof of Payments & Admissions</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemLearningDoc" onclick="navigateFromMenu('admin.html', 'learningDoc')">
-              <span class="item-icon">📖</span>
-              <span>Curriculum Document Manager</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemCourse" onclick="navigateFromMenu('admin.html', 'course')">
-              <span class="item-icon">🎬</span>
-              <span>Video Course Manager</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemZoom" onclick="navigateFromMenu('admin.html', 'zoom')">
-              <span class="item-icon">📹</span>
-              <span>Zoom Lessons & Meetings</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemSubmissions" onclick="navigateFromMenu('admin.html', 'submissions')">
-              <span class="item-icon">📥</span>
-              <span>Tasks & Journal Review</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemProgress" onclick="navigateFromMenu('admin.html', 'progress')">
-              <span class="item-icon">📈</span>
-              <span>Student Progress Tracker</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemJm" onclick="navigateFromMenu('admin.html', 'jm')">
-              <span class="item-icon">🤝</span>
-              <span>JustMarkets Partner Linking</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemMembers" onclick="navigateFromMenu('admin.html', 'members')">
-              <span class="item-icon">👥</span>
-              <span>Members &amp; Delete Accounts</span>
-            </div>
-            <div class="flyout-item admin-item" id="mItemComments" onclick="navigateFromMenu('admin.html', 'comments')">
-              <span class="item-icon">⭐</span>
-              <span>Comment & Review Moderation</span>
-            </div>
-
-            <!-- Student Portal Links -->
-            <div class="flyout-section-title" style="margin-top:6px;">
-              <span>Student Portal</span>
-              <span class="section-tag">Learning</span>
-            </div>
-            <div class="flyout-item student-item" onclick="navigateFromMenu('dashboard.html', 'overview')">
-              <span class="item-icon">◈</span>
-              <span>Overview & Profile</span>
-            </div>
-            <div class="flyout-item student-item" onclick="navigateFromMenu('dashboard.html', 'enquire')">
-              <span class="item-icon">📝</span>
-              <span>Apply / Enquire Course</span>
-            </div>
-            <div class="flyout-item student-item" onclick="navigateFromMenu('dashboard.html', 'payment')">
-              <span class="item-icon">💳</span>
-              <span>Payment & Bank POP</span>
-            </div>
-            <div class="flyout-item student-item" onclick="navigateFromMenu('dashboard.html', 'learners')">
-              <span class="item-icon">🎓</span>
-              <span>Learners Portal (Zoom & Curriculum)</span>
-            </div>
-            <div class="flyout-item student-item" onclick="navigateFromMenu('dashboard.html', 'profile')">
-              <span class="item-icon">⚙</span>
-              <span>Edit Profile &amp; Password</span>
-            </div>
-
-            <!-- Academy Pages -->
-            <div class="flyout-section-title" style="margin-top:6px;">
-              <span>Academy Pages</span>
-            </div>
-            <a href="index.html" class="flyout-item">
-              <span class="item-icon">🏠</span>
-              <span>Academy Home</span>
-            </a>
-            <a href="index.html#curriculum" class="flyout-item">
-              <span class="item-icon">📚</span>
-              <span>Curriculum Chapters</span>
-            </a>
-            <a href="index.html#pricing" class="flyout-item">
-              <span class="item-icon">💎</span>
-              <span>Tuition & Packages</span>
-            </a>
-            <a href="index.html#reviews" class="flyout-item">
-              <span class="item-icon">💬</span>
-              <span>Student Reviews</span>
-            </a>
-            <a href="index.html#faq" class="flyout-item">
-              <span class="item-icon">❓</span>
-              <span>Frequently Asked Questions</span>
-            </a>
-            <a href="index.html#terms" class="flyout-item">
-              <span class="item-icon">⚖</span>
-              <span>Terms &amp; Conditions</span>
-            </a>
-          </div>
-
-          <div class="flyout-footer">
-            <button class="flyout-logout-btn" onclick="logout()">
-              <span>↪</span> Sign Out
-            </button>
-            <span class="flyout-key-hint">ESC to close</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div style="display:flex;align-items:center;gap:10px;">
-      <span class="top-menu-role-badge admin-badge">Admin Center</span>
-    </div>
-  </nav>
-
-  <main class="main">
-    <!-- Header Title -->
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:24px;flex-wrap:wrap;gap:14px;">
-      <div>
-        <h1 style="font-family:'Manrope',sans-serif;font-size:26px;font-weight:800;">Administration & Course Operations</h1>
-        <p style="color:var(--muted);font-size:13px">Review student proof of payments, manage curriculum documents, update Zoom lessons, monitor progress, and moderate reviews.</p>
-      </div>
-      <div style="display:flex;gap:10px;">
-        <span class="badge badge-ok">Cloud Firestore Synced</span>
-      </div>
-    </div>
-
-    <!-- Admin Navigation Tabs -->
-    <div class="admin-tabs">
-      <button class="admin-tab-btn active" id="btnAdminTabPops" onclick="switchAdminTab('pops')">
-        <span>💳</span> Proof of Payments & Admissions (<span id="countPendingPops">0</span>)
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabLearningDoc" onclick="switchAdminTab('learningDoc')">
-        <span>📖</span> Learning Document Manager
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabCourse" onclick="switchAdminTab('course')">
-        <span>🎬</span> Video Course Manager
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabZoom" onclick="switchAdminTab('zoom')">
-        <span>🎥</span> Zoom Meeting Links
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabSubmissions" onclick="switchAdminTab('submissions')">
-        <span>📥</span> Tasks & Journal Review (<span id="countPendingSubmissions">0</span>)
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabProgress" onclick="switchAdminTab('progress')">
-        <span>📊</span> Student Progress Monitoring
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabJm" onclick="switchAdminTab('jm')">
-        <span>🤝</span> JustMarkets Partners
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabMembers" onclick="switchAdminTab('members')">
-        <span>👥</span> Members &amp; Accounts
-      </button>
-      <button class="admin-tab-btn" id="btnAdminTabComments" onclick="switchAdminTab('comments')">
-        <span>💬</span> Comment Control Panel
-      </button>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 1: PROOF OF PAYMENTS & ADMISSIONS REVIEW -->
-    <!-- ======================================================== -->
-    <div id="adminTab-pops" class="admin-content">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2><span>💳</span> Review Student Proof of Payments (POP)</h2>
-            <p style="font-size:13px;color:var(--muted)">Review submitted bank payments and approve admissions. Approving a student automatically unlocks their Learners Portal.</p>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <select id="popFilterSelect" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;" onchange="renderPopsTable()">
-              <option value="all">All Applications</option>
-              <option value="under_review" selected>Pending Review (Needs Action)</option>
-              <option value="accepted">Accepted / Enrolled</option>
-              <option value="pending_payment">Awaiting Payment</option>
-              <option value="declined">Declined</option>
-            </select>
           </div>
         </div>
 
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>App ID</th>
-                <th>Student</th>
-                <th>Course</th>
-                <th>Amount</th>
-                <th>POP Reference</th>
-                <th>Submitted</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="popsTableBody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 2: LEARNING DOCUMENT MANAGEMENT -->
-    <!-- ======================================================== -->
-    <div id="adminTab-learningDoc" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
-          <div>
-            <h2><span>📖</span> Manage Proprietary Learning Document</h2>
-            <p style="font-size:13px;color:var(--muted)">Edit the protected in-app curriculum handbook accessible exclusively to accepted students.</p>
-          </div>
-          <div style="display:flex;gap:10px;">
-            <button class="btn-action btn-outline" onclick="resetDocToMaster()">↻ Reset to Master Template</button>
-            <button class="btn-action btn-green" onclick="saveLearningDocChanges()">💾 Save Changes to Cloud</button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label>Curriculum Document Title</label>
-          <input type="text" id="editDocTitle" class="form-control" style="font-weight:700;font-size:15px;">
-        </div>
-        <div class="form-group">
-          <label>Curriculum Subtitle / Attribution</label>
-          <input type="text" id="editDocSubtitle" class="form-control">
-        </div>
-
-        <!-- PDF Learning Document Upload & Cloud Sync Section -->
-        <div style="background:var(--card-2);border:1px solid #27342e;border-radius:14px;padding:20px;margin:24px 0;">
-          <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-            <div>
-              <span class="badge badge-ok">PDF Learning Document</span>
-              <h3 style="font-size:17px;margin:6px 0 2px;">Upload & Send PDF Curriculum to Firestore Cloud</h3>
-              <p style="font-size:13px;color:var(--muted)">Upload an official PDF document for students. Once synced to Firestore, accepted students will immediately be able to read this PDF document directly inside their Learners tab.</p>
+        <!-- TAB 2: LEARNING DOCUMENT MANAGEMENT -->
+        <div id="adminTab-learningDoc" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Learning Document Manager</h2>
+                <p class="panel-subtitle">Configure the protected curriculum handbook and optional PDF download-blocked reader for enrolled students.</p>
+              </div>
+              <div class="toolbar">
+                <button class="btn-action btn-outline" onclick="resetDocToMaster()">Reset to Default</button>
+                <button class="btn-action btn-green" onclick="saveLearningDocChanges()">Save Changes</button>
+              </div>
             </div>
-            <div id="pdfActiveStatusBadgeWrap">
-              <span class="badge badge-blue">Mode: Text Chapters</span>
-            </div>
-          </div>
 
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;align-items:center;margin-top:16px;">
-            <div class="form-group" style="margin-bottom:0">
-              <label>Select PDF Document File (.pdf)</label>
-              <input type="file" id="adminPdfInput" class="form-control" accept=".pdf,application/pdf" style="padding:8px">
-              <small style="color:var(--muted);font-size:11px;margin-top:4px;display:block">Max file size: 10MB for direct cloud sync. Documents are protected from download/print.</small>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
+              <div class="form-group">
+                <label>Document Title</label>
+                <input type="text" id="editDocTitle" class="form-control" style="font-weight:600;">
+              </div>
+              <div class="form-group">
+                <label>Subtitle / Attribution</label>
+                <input type="text" id="editDocSubtitle" class="form-control">
+              </div>
             </div>
-            <div style="display:flex;gap:10px;align-items:flex-end;">
-              <button class="btn-action btn-green" id="btnUploadPdf" style="padding:12px 20px;width:100%;font-size:13px;" onclick="uploadPdfLearningDoc()" disabled>
-                🚀 Publish & Sync PDF to Firestore Cloud
-              </button>
-            </div>
-          </div>
 
-          <!-- Staged PDF Details & Preview -->
-          <div id="adminPdfStagedWrap" style="display:none;margin-top:16px;background:#101917;border:1px solid #27342e;border-radius:10px;padding:14px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-              <div style="display:flex;align-items:center;gap:10px;">
-                <span style="font-size:24px;">📄</span>
+            <!-- PDF Upload & Cloud Sync -->
+            <div class="doc-upload-bar">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
                 <div>
-                  <div id="adminStagedPdfName" style="font-weight:700;font-size:13px;color:#fff;">Handbook.pdf</div>
-                  <div id="adminStagedPdfSize" style="font-size:11px;color:var(--muted);">250 KB</div>
+                  <div style="font-weight:700;font-size:15px;color:var(--white);">PDF Curriculum Override</div>
+                  <div style="font-size:12.5px;color:var(--muted);">Upload a single PDF (up to 10 MB) synced to Firestore, or keep interactive HTML text chapters below.</div>
+                </div>
+                <div id="pdfActiveStatusBadgeWrap">
+                  <span class="badge badge-blue">Mode: Text Chapters</span>
                 </div>
               </div>
-              <span class="badge badge-warn">Staged (Click "Publish & Sync PDF" to upload)</span>
-            </div>
-            <div style="height:320px;border-radius:8px;overflow:hidden;border:1px solid #27342e;">
-              <iframe id="adminStagedPdfPreview" src="" style="width:100%;height:100%;border:none;"></iframe>
-            </div>
-          </div>
 
-          <!-- Active PDF Info Card -->
-          <div id="adminActivePdfCard" style="display:none;margin-top:16px;background:#14221d;border:1px solid #27342e;border-radius:10px;padding:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span style="font-size:28px;">✓</span>
-              <div>
-                <strong style="color:var(--green);font-size:14px;">Active PDF Document Live on Firestore Cloud</strong>
-                <div id="adminActivePdfDetails" style="font-size:12px;color:var(--muted);margin-top:2px;">Rover_Trading_Handbook.pdf</div>
+              <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;">
+                <div class="form-group" style="margin-bottom:0">
+                  <label>Select PDF file (.pdf)</label>
+                  <input type="file" id="adminPdfInput" class="form-control" accept=".pdf,application/pdf" style="padding:7px 10px;">
+                </div>
+                <button class="btn-action btn-green" id="btnUploadPdf" style="height:38px;" onclick="uploadPdfLearningDoc()" disabled>
+                  Publish PDF to Cloud
+                </button>
+              </div>
+
+              <div id="adminPdfStagedWrap" style="display:none;margin-top:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+                  <div>
+                    <div id="adminStagedPdfName" style="font-weight:600;font-size:13px;color:#fff;">Handbook.pdf</div>
+                    <div id="adminStagedPdfSize" style="font-size:11px;color:var(--muted);">250 KB</div>
+                  </div>
+                  <span class="badge badge-warn">Ready to Publish</span>
+                </div>
+                <div style="height:300px;border-radius:8px;overflow:hidden;border:1px solid var(--border);">
+                  <iframe id="adminStagedPdfPreview" src="" style="width:100%;height:100%;border:none;"></iframe>
+                </div>
+              </div>
+
+              <div id="adminActivePdfCard" style="display:none;margin-top:14px;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px 14px;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                <div>
+                  <strong style="color:var(--green);font-size:13px;">Active PDF Live on Firestore</strong>
+                  <div id="adminActivePdfDetails" style="font-size:12px;color:var(--muted);margin-top:2px;">Rover_Trading_Handbook.pdf</div>
+                </div>
+                <div class="toolbar">
+                  <button class="btn-action btn-outline" onclick="previewActiveAdminPdf()">Preview PDF</button>
+                  <button class="btn-action btn-decline" onclick="removeActiveAdminPdf()">Remove PDF</button>
+                </div>
               </div>
             </div>
-            <div style="display:flex;gap:8px;">
-              <button class="btn-action btn-outline" style="font-size:12px;padding:6px 12px;" onclick="previewActiveAdminPdf()">👁 Preview PDF</button>
-              <button class="btn-action btn-decline" style="font-size:12px;padding:6px 12px;" onclick="removeActiveAdminPdf()">🗑 Remove PDF</button>
+
+            <div style="font-weight:700;font-size:14px;color:var(--white);margin-bottom:10px;">Text Chapters Content</div>
+            <div id="chaptersEditorWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB 3: VIDEO COURSE MANAGER -->
+        <div id="adminTab-course" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Video Course Manager</h2>
+                <p class="panel-subtitle">Manage 4 chapters with 5 video lessons each. Uploaded videos, URLs, quizzes, and tasks sync to Firestore.</p>
+              </div>
+              <div class="toolbar">
+                <a href="academy.html" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Preview Student View ↗</a>
+                <button class="btn-action btn-outline" onclick="AcademyAdmin.resetCurriculum()">Reset Curriculum</button>
+              </div>
+            </div>
+
+            <div id="courseStorageNote" class="course-note-bar"></div>
+
+            <div class="course-workspace" id="courseWorkspace">
+              <div id="courseManagerWrap"></div>
+
+              <div class="lesson-editor-card" id="lessonEditorPanel" style="display:none">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid var(--border);">
+                  <div style="min-width:0;">
+                    <div style="font-size:11px;color:var(--muted);font-weight:600;">Editing Lesson</div>
+                    <div id="editorLessonName" style="font-size:15px;font-weight:700;color:var(--green);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></div>
+                  </div>
+                  <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Close</button>
+                </div>
+
+                <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px;">
+                  <div class="form-group"><label>Lesson title</label><input type="text" id="edTitle" class="form-control"></div>
+                  <div class="form-group"><label>Duration (min)</label><input type="number" min="1" id="edDuration" class="form-control"></div>
+                </div>
+                <div class="form-group"><label>Short summary</label><input type="text" id="edSummary" class="form-control"></div>
+
+                <div class="form-group" style="padding:14px;background:var(--card-2);border:1px solid var(--border);border-radius:10px;">
+                  <label>Lesson Video (Paid Students Only)</label>
+                  <div id="edVideoStatus" style="font-size:12px;color:var(--muted);margin-bottom:8px;"></div>
+                  <input type="file" id="edVideoFile" class="form-control" accept="video/*" style="padding:7px 10px;">
+                  <div id="edUploadProgressWrap" style="display:none;margin-top:10px;">
+                    <div style="height:8px;background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;"><div id="edUploadBar" style="height:100%;width:0%;background:var(--green);transition:width .25s;"></div></div>
+                    <div id="edUploadPct" class="tabular" style="font-size:11px;color:var(--muted);margin-top:4px;">0%</div>
+                  </div>
+                  <div class="toolbar" style="margin-top:10px;">
+                    <button class="btn-action btn-green" id="btnUploadVideo" onclick="AcademyAdmin.uploadVideo()">Upload Video</button>
+                    <button class="btn-action btn-decline" onclick="AcademyAdmin.removeVideo()">Remove Video</button>
+                  </div>
+                  <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
+                    <div>
+                      <label style="font-size:11px;color:var(--muted);margin-bottom:4px;">Or link a YouTube / direct MP4 URL</label>
+                      <input type="text" id="edVideoUrl" class="form-control" placeholder="https://... .mp4 or YouTube link">
+                    </div>
+                    <button class="btn-action btn-outline" onclick="AcademyAdmin.saveVideoUrl()">Use URL</button>
+                  </div>
+                </div>
+
+                <div class="form-group"><label>Lesson notes (HTML supported)</label><textarea id="edNotes" class="form-control" rows="5"></textarea></div>
+
+                <div style="margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center;">
+                  <span style="font-size:13.5px;font-weight:700;">Quiz Questions</span>
+                  <button class="btn-action btn-outline" onclick="AcademyAdmin.addQuizQuestion()">+ Add Question</button>
+                </div>
+                <div id="edQuizWrap"></div>
+
+                <div style="margin:18px 0 10px;font-size:13.5px;font-weight:700;">Practical Task</div>
+                <div class="form-group"><label>Task title</label><input type="text" id="edTaskTitle" class="form-control"></div>
+                <div class="form-group"><label>Task instructions</label><textarea id="edTaskInstructions" class="form-control" rows="3"></textarea></div>
+                <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-secondary);margin-bottom:16px;cursor:pointer;">
+                  <input type="checkbox" id="edTaskShot" style="accent-color:var(--green)"> Require a screenshot with this task
+                </label>
+
+                <div class="toolbar">
+                  <button class="btn-action btn-green" id="btnSaveLesson" onclick="AcademyAdmin.saveLesson()">Save &amp; Publish Lesson</button>
+                  <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Cancel</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Chapters Accordion / Editor -->
-        <h3 style="font-size:16px;margin:24px 0 12px;color:var(--green)">Curriculum Chapters Content</h3>
-        <div id="chaptersEditorWrap">
-          <!-- Rendered by JS -->
+        <!-- TAB 4: ZOOM MEETING LINKS -->
+        <div id="adminTab-zoom" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Live Zoom Meeting Links</h2>
+                <p class="panel-subtitle">Schedule, edit, or feature interactive Zoom sessions for accepted students.</p>
+              </div>
+              <button class="btn-action btn-green" onclick="openZoomModal()">+ New Zoom Meeting</button>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Topic</th>
+                    <th>Schedule</th>
+                    <th>Zoom Link</th>
+                    <th>Meeting ID</th>
+                    <th>Passcode</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="zoomTableBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </div>
+
+        <!-- TAB 5: STUDENT SUBMISSIONS REVIEW -->
+        <div id="adminTab-submissions" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Tasks &amp; Journal Review</h2>
+                <p class="panel-subtitle">Grade practical chart tasks and verify weekly demo trading reports.</p>
+              </div>
+              <div class="toolbar">
+                <select id="subFilterKind" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
+                  <option value="all">All Submissions</option>
+                  <option value="task">Practical Tasks</option>
+                  <option value="journal">Trading Journal</option>
+                </select>
+                <select id="subFilterStatus" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
+                  <option value="pending">Pending Review</option>
+                  <option value="all">Any Status</option>
+                  <option value="approved">Approved</option>
+                  <option value="revision">Needs Revision</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="submissionsWrap"></div>
+          </div>
+        </div>
+
+        <!-- TAB 6: STUDENT PROGRESS MONITORING -->
+        <div id="adminTab-progress" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Video Academy Progress</h2>
+                <p class="panel-subtitle">Live lesson completion, quiz averages, approved tasks, journal weeks, and JustMarkets linking.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Course %</th>
+                    <th>Lessons</th>
+                    <th>Quiz Avg</th>
+                    <th>Tasks</th>
+                    <th>Journal</th>
+                    <th>JustMarkets</th>
+                    <th>Last Activity</th>
+                  </tr>
+                </thead>
+                <tbody id="academyProgressTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Instructor Evaluations &amp; Chapter Milestones</h2>
+                <p class="panel-subtitle">Adjust manual milestone percentages and send direct instructor evaluation reports.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Account</th>
+                    <th>Student</th>
+                    <th>Overall Progress</th>
+                    <th>Chapters</th>
+                    <th>Evaluation Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="progressTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 7: JUSTMARKETS PARTNER LINKING -->
+        <div id="adminTab-jm" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>JustMarkets Partner Settings</h2>
+                <p class="panel-subtitle">Set the partner link and code students use to open their demo account under your partner group.</p>
+              </div>
+              <div class="toolbar">
+                <a id="jmSetTestLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Test Link ↗</a>
+                <button class="btn-action btn-green" onclick="AcademyAdmin.saveJmSettings()">Save Settings</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;">
+              <div class="form-group" style="margin-bottom:0;"><label>Partner Link</label><input type="text" id="jmSetLink" class="form-control" placeholder="https://one.justmarkets.link/a/yourcode"></div>
+              <div class="form-group" style="margin-bottom:0;"><label>Partner Code (optional)</label><input type="text" id="jmSetCode" class="form-control" placeholder="e.g. abc123xyz"></div>
+            </div>
+            <p style="font-size:12px;color:var(--muted);margin-top:12px;">Workflow: student registers via your link, submits their demo login below, and you mark them Linked after confirming in your JustMarkets Partner Area.</p>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Demo Account Verification</h2>
+                <p class="panel-subtitle">Cross-check each submitted login against your JustMarkets Partner Area client list.</p>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead><tr><th>Student</th><th>Platform / Login</th><th>Server</th><th>Start Balance</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="jmAccountsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 8: MEMBERS DIRECTORY & ACCOUNT REMOVAL -->
+        <div id="adminTab-members" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Members &amp; Accounts</h2>
+                <p class="panel-subtitle">Search student and staff accounts, toggle payment access, or remove inactive accounts.</p>
+              </div>
+              <div class="toolbar">
+                <input type="text" id="memberSearchInput" class="form-control" style="width:220px;" placeholder="Search name, email, RT#..." oninput="renderMembersTable()">
+                <select id="memberRoleFilter" class="form-control" style="width:auto;" onchange="renderMembersTable()">
+                  <option value="all">All Roles</option>
+                  <option value="student">Students Only</option>
+                  <option value="admin">Admins Only</option>
+                </select>
+                <button class="btn-action btn-outline" onclick="refreshMembersCloud()">Refresh Cloud</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Account #</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Cell</th>
+                    <th>Role</th>
+                    <th>Payment</th>
+                    <th>Created</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="membersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="account-removal-panel">
+            <div style="max-width:520px;">
+              <div style="font-weight:700;font-size:14.5px;color:var(--white);margin-bottom:2px;">Remove User Account</div>
+              <p style="font-size:12.5px;color:var(--muted);">Permanently delete a non-protected user account, portal login access, and associated records from Firestore.</p>
+            </div>
+            <div class="toolbar" style="flex:1;justify-content:flex-end;min-width:260px;">
+              <select id="deleteAccountSelect" class="form-control" style="min-width:240px;max-width:360px;">
+                <option value="">Select an account to delete...</option>
+              </select>
+              <button type="button" class="btn-action btn-decline" onclick="openDeleteSelectedAccount()">Delete Account</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 9: COMMENT MODERATION -->
+        <div id="adminTab-comments" class="admin-content" style="display:none">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2>Comment Moderation</h2>
+                <p class="panel-subtitle">Moderate public reviews shown on the homepage. Toggle visibility or delete permanently from Firestore.</p>
+              </div>
+              <div class="toolbar">
+                <select id="reviewFilterSelect" class="form-control" style="width:auto;" onchange="renderCommentsTable()">
+                  <option value="all">All Comments</option>
+                  <option value="visible">Live on Site</option>
+                  <option value="hidden">Hidden</option>
+                  <option value="flagged">Flagged</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Student</th>
+                    <th>Course</th>
+                    <th>Rating</th>
+                    <th>Comment</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="commentsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 3: ZOOM MEETING LINKS -->
-    <!-- ======================================================== -->
-    <div id="adminTab-zoom" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2><span>🎥</span> Live Zoom Meeting Links</h2>
-            <p style="font-size:13px;color:var(--muted)">Schedule, edit, or delete interactive Zoom classes for accepted students.</p>
-          </div>
-          <button class="btn-action btn-green" onclick="openZoomModal()">+ Create New Zoom Meeting</button>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Topic</th>
-                <th>Schedule</th>
-                <th>Zoom URL</th>
-                <th>Meeting ID</th>
-                <th>Passcode</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="zoomTableBody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 4: STUDENT PROGRESS MONITORING -->
-    <!-- ======================================================== -->
-    <div id="adminTab-progress" class="admin-content" style="display:none">
-      <div class="panel">
-        <h2><span>📊</span> Student Progress Monitoring & Evaluations</h2>
-        <p style="font-size:13px;color:var(--muted)">Monitor student milestone completion, adjust progress percentages, and send custom instructor evaluation feedback reports.</p>
-
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th>Student</th>
-                <th>Overall Progress</th>
-                <th>Chapters Completed</th>
-                <th>Instructor Evaluation / Report</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="progressTableBody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="panel">
-        <h2><span>🎬</span> Video Academy Progress Overview</h2>
-        <p style="font-size:13px;color:var(--muted)">Live lesson completion, quiz scores, task approvals, journal consistency and JustMarkets linking for every student.</p>
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead><tr><th>Student</th><th>Course %</th><th>Lessons</th><th>Quiz avg</th><th>Tasks ✓</th><th>Journal weeks</th><th>JustMarkets</th><th>Last activity</th></tr></thead>
-            <tbody id="academyProgressTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 5: MEMBERS DIRECTORY & ACCOUNT DELETION -->
-    <!-- ======================================================== -->
-    <div id="adminTab-members" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-          <div>
-            <h2><span>👥</span> Registered Members &amp; Account Management</h2>
-            <p style="font-size:13px;color:var(--muted)">Search registered student and staff accounts, toggle payment status, or permanently delete accounts.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input type="text" id="memberSearchInput" class="form-control" style="width:230px;padding:7px 12px;font-size:12px;" placeholder="Search name, email, phone, RT#..." oninput="renderMembersTable()">
-            <select id="memberRoleFilter" class="form-control" style="width:auto;padding:7px 12px;font-size:12px;" onchange="renderMembersTable()">
-              <option value="all">All Roles</option>
-              <option value="student">Students Only</option>
-              <option value="admin">Admins Only</option>
-            </select>
-            <button class="btn-action btn-outline" onclick="refreshMembersCloud()">↻ Refresh Cloud</button>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Account #</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Cell</th>
-                <th>Role</th>
-                <th>Payment Status</th>
-                <th>Created</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="membersTableBody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Dedicated Admin Account Deletion Area -->
-      <div class="panel" style="border-color:rgba(239,68,68,0.3);background:linear-gradient(135deg, rgba(28,16,18,0.92), var(--card));">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:16px;">
-          <div style="max-width:560px;">
-            <span class="badge badge-red" style="margin-bottom:8px;">Account Removal Area</span>
-            <h2 style="margin-bottom:6px;color:#fff;"><span>🗑</span> Delete Student / User Account</h2>
-            <p style="font-size:13px;color:var(--muted);margin-bottom:0;">
-              Select any non-protected account below (or click <strong>Delete</strong> in the directory above) to permanently remove their account, portal login access, and associated records from Firestore Cloud.
-            </p>
-          </div>
-          <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;flex:1;min-width:280px;justify-content:flex-end;">
-            <select id="deleteAccountSelect" class="form-control" style="min-width:260px;max-width:380px;">
-              <option value="">Select an account to delete...</option>
-            </select>
-            <button type="button" class="btn-action btn-decline" style="padding:10px 16px;font-size:12.5px;white-space:nowrap;" onclick="openDeleteSelectedAccount()">
-              🗑 Delete Selected Account
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB 6: COMMENT CONTROL PANEL -->
-    <!-- ======================================================== -->
-    <div id="adminTab-comments" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2><span>💬</span> Comment Control Panel (Reviews)</h2>
-            <p style="font-size:13px;color:var(--muted)">Manage public comments on the homepage. Hide from display, flag inappropriate writing, or delete permanently from the cloud.</p>
-          </div>
-          <div style="display:flex;gap:8px;">
-            <select id="reviewFilterSelect" class="form-control" style="width:auto;padding:6px 12px;font-size:12px;" onchange="renderCommentsTable()">
-              <option value="all">All Comments</option>
-              <option value="visible">Live on Site</option>
-              <option value="hidden">Hidden from Display</option>
-              <option value="flagged">Flagged Inappropriate</option>
-            </select>
-          </div>
-        </div>
-
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Student</th>
-                <th>Course</th>
-                <th>Rating</th>
-                <th>Comment Content</th>
-                <th>Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody id="commentsTableBody">
-              <!-- Rendered via JS -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB: VIDEO COURSE MANAGER (UPLOAD LESSONS, EDIT QUIZZES) -->
-    <!-- ======================================================== -->
-    <div id="adminTab-course" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2><span>🎬</span> Video Course Manager</h2>
-            <p style="font-size:13px;color:var(--muted)">Upload lesson videos for paid students, edit lesson notes, quizzes and practical tasks. Changes sync to the student Video Academy instantly.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <a href="academy.html" target="_blank" class="btn-action btn-outline">👁 Preview as student ↗</a>
-            <button class="btn-action btn-outline" onclick="AcademyAdmin.resetCurriculum()">↺ Reset to default curriculum</button>
-          </div>
-        </div>
-        <div id="courseStorageNote" style="margin-top:14px;background:var(--card-2);border:1px solid var(--border);border-left:4px solid var(--warn);padding:12px 14px;border-radius:10px;font-size:12.5px;color:var(--muted);"></div>
-        <div id="courseManagerWrap" style="margin-top:18px;"><!-- rendered --></div>
-      </div>
-
-      <!-- Lesson editor -->
-      <div class="panel" id="lessonEditorPanel" style="display:none">
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
-          <h2 style="margin:0;"><span>✏️</span> Edit lesson: <span id="editorLessonName" style="color:var(--green)"></span></h2>
-          <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Close editor ✕</button>
-        </div>
-
-        <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:16px;">
-          <div class="form-group"><label>Lesson title</label><input type="text" id="edTitle" class="form-control"></div>
-          <div class="form-group"><label>Duration (minutes)</label><input type="number" min="1" id="edDuration" class="form-control"></div>
-        </div>
-        <div class="form-group"><label>Short summary</label><input type="text" id="edSummary" class="form-control"></div>
-
-        <div class="form-group">
-          <label>Lesson video (paid students only)</label>
-          <div id="edVideoStatus" style="font-size:12.5px;color:var(--muted);margin-bottom:8px;"></div>
-          <input type="file" id="edVideoFile" class="form-control" accept="video/*" style="padding:8px">
-          <div id="edUploadProgressWrap" style="display:none;margin-top:10px;">
-            <div style="height:10px;background:var(--card-2);border:1px solid var(--border);border-radius:8px;overflow:hidden;"><div id="edUploadBar" style="height:100%;width:0%;background:var(--green);transition:width .3s;"></div></div>
-            <div id="edUploadPct" style="font-size:11px;color:var(--muted);margin-top:4px;">0%</div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-            <button class="btn-action btn-green" id="btnUploadVideo" onclick="AcademyAdmin.uploadVideo()">⬆ Upload video</button>
-            <button class="btn-action btn-decline" onclick="AcademyAdmin.removeVideo()">🗑 Remove video</button>
-          </div>
-          <div style="margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div><label style="font-size:11px;color:var(--muted);font-weight:700;">…or paste a video URL / YouTube link</label><input type="text" id="edVideoUrl" class="form-control" placeholder="https://… .mp4 or YouTube link"></div>
-            <div style="display:flex;align-items:flex-end;"><button class="btn-action btn-outline" onclick="AcademyAdmin.saveVideoUrl()">Use URL instead</button></div>
-          </div>
-        </div>
-
-        <div class="form-group"><label>Lesson notes (HTML allowed)</label><textarea id="edNotes" class="form-control" rows="7"></textarea></div>
-
-        <h3 style="font-size:15px;margin:18px 0 8px;">🧠 Quiz questions</h3>
-        <div id="edQuizWrap"></div>
-        <button class="btn-action btn-outline" style="margin-top:8px;" onclick="AcademyAdmin.addQuizQuestion()">+ Add question</button>
-
-        <h3 style="font-size:15px;margin:18px 0 8px;">✍ Practical task</h3>
-        <div class="form-group"><label>Task title</label><input type="text" id="edTaskTitle" class="form-control"></div>
-        <div class="form-group"><label>Task instructions</label><textarea id="edTaskInstructions" class="form-control" rows="4"></textarea></div>
-        <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-bottom:16px;"><input type="checkbox" id="edTaskShot" style="accent-color:var(--green)"> Require a screenshot with this task</label>
-
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn-action btn-green" id="btnSaveLesson" onclick="AcademyAdmin.saveLesson()">💾 Save lesson & publish</button>
-          <button class="btn-action btn-outline" onclick="AcademyAdmin.closeEditor()">Cancel</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB: TASK & TRADING JOURNAL SUBMISSION REVIEW -->
-    <!-- ======================================================== -->
-    <div id="adminTab-submissions" class="admin-content" style="display:none">
-      <div class="panel">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
-          <div>
-            <h2><span>📥</span> Student Submissions Review</h2>
-            <p style="font-size:13px;color:var(--muted)">Grade practical tasks and verify weekly demo trading reports. Approve, or request a revision with feedback.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select id="subFilterKind" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
-              <option value="all">All submissions</option>
-              <option value="task">Practical tasks</option>
-              <option value="journal">Trading journal</option>
-            </select>
-            <select id="subFilterStatus" class="form-control" style="width:auto;" onchange="AcademyAdmin.renderSubmissions()">
-              <option value="pending">Pending review</option>
-              <option value="all">Any status</option>
-              <option value="approved">Approved</option>
-              <option value="revision">Needs revision</option>
-            </select>
-          </div>
-        </div>
-        <div id="submissionsWrap" style="margin-top:18px;"><!-- rendered --></div>
-      </div>
-    </div>
-
-    <!-- ======================================================== -->
-    <!-- TAB: JUSTMARKETS PARTNER LINKING & VERIFICATION -->
-    <!-- ======================================================== -->
-    <div id="adminTab-jm" class="admin-content" style="display:none">
-      <div class="panel">
-        <h2><span>🤝</span> JustMarkets Partner Settings</h2>
-        <p style="font-size:13px;color:var(--muted)">Set the partner link & code students use to register under your JustMarkets partner group. Find them in your JustMarkets <strong style="color:#fff">Partner Area → Dashboard / Registration Tools</strong>.</p>
-        <div style="display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-top:14px;">
-          <div class="form-group"><label>Your JustMarkets partner link</label><input type="text" id="jmSetLink" class="form-control" placeholder="https://one.justmarkets.link/a/yourcode"></div>
-          <div class="form-group"><label>Partner code (optional)</label><input type="text" id="jmSetCode" class="form-control" placeholder="e.g. abc123xyz"></div>
-        </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <button class="btn-action btn-green" onclick="AcademyAdmin.saveJmSettings()">💾 Save partner settings</button>
-          <a id="jmSetTestLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Test link ↗</a>
-        </div>
-        <p style="font-size:11.5px;color:var(--muted);margin-top:12px;">ℹ JustMarkets has no public API for automatic verification. Workflow: student registers via your link → submits their demo account number → you confirm the client appears in your Partner Area → mark them <strong style="color:var(--green)">Linked</strong> below.</p>
-      </div>
-
-      <div class="panel">
-        <h2><span>🔗</span> Student Demo Account Verification</h2>
-        <p style="font-size:13px;color:var(--muted)">Cross-check each account number against the clients list in your JustMarkets Partner Area, then approve the link.</p>
-        <div style="overflow-x:auto;">
-          <table class="data-table">
-            <thead><tr><th>Student</th><th>Platform / Login</th><th>Server</th><th>Start balance</th><th>Submitted</th><th>Status</th><th>Actions</th></tr></thead>
-            <tbody id="jmAccountsTableBody"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  </main>
+  </div>
 
   <!-- Screenshot lightbox for submission review -->
   <div id="adminShotLightbox" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.9);z-index:9000;align-items:center;justify-content:center;padding:30px;cursor:zoom-out;" onclick="this.style.display='none'">
@@ -1205,15 +1363,15 @@
   <!-- Zoom Meeting Create/Edit Modal -->
   <div class="modal-backdrop" id="zoomModal">
     <div class="modal-box">
-      <button style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:18px;cursor:pointer;" onclick="closeZoomModal()">✕</button>
-      <h3 style="font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;" id="zoomModalTitle">Create Zoom Meeting</h3>
+      <button style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:18px;" onclick="closeZoomModal()">✕</button>
+      <h3 style="font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;margin-bottom:16px;" id="zoomModalTitle">Create Zoom Meeting</h3>
 
       <input type="hidden" id="zoomEditId">
       <div class="form-group">
         <label>Topic / Title</label>
         <input type="text" id="modalZoomTopic" class="form-control" placeholder="e.g. Price Action Live Masterclass" required>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
           <label>Schedule Day</label>
           <input type="text" id="modalZoomDate" class="form-control" placeholder="e.g. Every Tuesday & Thursday" required>
@@ -1224,11 +1382,11 @@
         </div>
       </div>
       <div class="form-group">
-        <label>Zoom Meeting URL (Paste full Zoom link or invite)</label>
+        <label>Zoom Meeting URL</label>
         <input type="text" id="modalZoomUrl" class="form-control" placeholder="https://zoom.us/j/84920491823?pwd=..." required oninput="parseZoomUrlInput(this.value)">
-        <small style="font-size:11px;color:var(--muted);margin-top:4px;display:block;">Tip: Pasting a Zoom link automatically extracts Meeting ID and Passcode.</small>
+        <small style="font-size:11px;color:var(--muted);margin-top:4px;display:block;">Pasting an invite URL automatically extracts Meeting ID and Passcode.</small>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
           <label>Meeting ID</label>
           <input type="text" id="modalZoomId" class="form-control" placeholder="849 2049 1823">
@@ -1238,7 +1396,7 @@
           <input type="text" id="modalZoomPasscode" class="form-control" placeholder="ROVER2025">
         </div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
           <label>Instructor</label>
           <input type="text" id="modalZoomInstructor" class="form-control" placeholder="Lethabo Loate" value="Lethabo Loate">
@@ -1253,62 +1411,61 @@
         </div>
       </div>
       <div class="form-group">
-        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:rgba(255,255,255,0.02);padding:10px 12px;border-radius:8px;border:1px solid var(--border);">
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;background:var(--card-2);padding:10px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;">
           <input type="checkbox" id="modalZoomPrimary" style="accent-color:var(--green);width:16px;height:16px;" checked>
-          <span style="font-size:13px;color:#fff;font-weight:600;">Set as Primary Featured Class (Shown front & center on student dashboard)</span>
+          <span style="font-size:13px;color:#fff;font-weight:500;">Set as primary featured class on student dashboard</span>
         </label>
       </div>
       <div class="form-group">
-        <label>Instructor Instructions for Students</label>
+        <label>Instructor Instructions</label>
         <textarea id="modalZoomInstructions" class="form-control" rows="2" placeholder="Join 5 minutes prior with TradingView ready..."></textarea>
       </div>
-      <button class="btn-action btn-green" id="btnSaveZoom" style="width:100%;padding:13px;font-size:14px;" onclick="saveZoomMeeting()">Save Zoom Meeting ↗</button>
+      <button class="btn-action btn-green" id="btnSaveZoom" style="width:100%;padding:11px;" onclick="saveZoomMeeting()">Save Zoom Meeting</button>
     </div>
   </div>
-
 
   <!-- Student Progress Edit Modal -->
   <div class="modal-backdrop" id="progressModal">
     <div class="modal-box">
       <button style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:18px" onclick="closeProgressModal()">✕</button>
-      <h3 style="font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;margin-bottom:6px;">Adjust Student Progress & Report</h3>
-      <p style="font-size:12px;color:var(--muted);margin-bottom:18px;" id="progModalStudentLabel">Student: Tshiamo Lesego (RT10001)</p>
+      <h3 style="font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;margin-bottom:4px;">Adjust Student Progress &amp; Report</h3>
+      <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px;" id="progModalStudentLabel">Student: —</p>
 
       <input type="hidden" id="progUserIdInput">
 
       <div class="form-group">
         <label style="display:flex;justify-content:space-between">
-          <span>Overall Progress %</span>
-          <strong id="progSliderLabel" style="color:var(--green)">75%</strong>
+          <span>Overall Progress</span>
+          <strong id="progSliderLabel" class="tabular" style="color:var(--green)">75%</strong>
         </label>
         <input type="range" id="progSlider" min="0" max="100" step="5" value="75" class="form-control" style="padding:0;accent-color:var(--green)" oninput="document.getElementById('progSliderLabel').textContent = this.value + '%'">
       </div>
 
       <div class="form-group">
         <label>Chapters Completed</label>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;">
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;background:var(--card-2);padding:10px;border-radius:8px;border:1px solid var(--border)">
-            <input type="checkbox" id="chCheck1"> Chapter 1 (Foundations)
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;cursor:pointer;">
+            <input type="checkbox" id="chCheck1" style="accent-color:var(--green)"> Chapter 1 (Foundations)
           </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;background:var(--card-2);padding:10px;border-radius:8px;border:1px solid var(--border)">
-            <input type="checkbox" id="chCheck2"> Chapter 2 (Liquidity)
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;cursor:pointer;">
+            <input type="checkbox" id="chCheck2" style="accent-color:var(--green)"> Chapter 2 (Liquidity)
           </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;background:var(--card-2);padding:10px;border-radius:8px;border:1px solid var(--border)">
-            <input type="checkbox" id="chCheck3"> Chapter 3 (Risk Mgmt)
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;cursor:pointer;">
+            <input type="checkbox" id="chCheck3" style="accent-color:var(--green)"> Chapter 3 (Risk Mgmt)
           </label>
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#fff;background:var(--card-2);padding:10px;border-radius:8px;border:1px solid var(--border)">
-            <input type="checkbox" id="chCheck4"> Chapter 4 (Trading Plan)
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;cursor:pointer;">
+            <input type="checkbox" id="chCheck4" style="accent-color:var(--green)"> Chapter 4 (Trading Plan)
           </label>
         </div>
       </div>
 
       <div class="form-group">
-        <label>Instructor Progress Report & Feedback Notes</label>
-        <textarea id="progNotesInput" class="form-control" rows="3" placeholder="Provide feedback or guidance for the student's next live class..."></textarea>
+        <label>Instructor Evaluation Notes</label>
+        <textarea id="progNotesInput" class="form-control" rows="3" placeholder="Provide feedback or guidance for the student..."></textarea>
       </div>
 
-      <button class="btn-action btn-green" style="width:100%;padding:12px;font-size:14px;" onclick="saveProgressModalChanges()">
-        Send Progress Report & Update Cloud ↗
+      <button class="btn-action btn-green" style="width:100%;padding:11px;" onclick="saveProgressModalChanges()">
+        Save &amp; Send Evaluation
       </button>
     </div>
   </div>
@@ -1317,102 +1474,112 @@
   <div class="modal-backdrop" id="popPreviewModal">
     <div class="modal-box" style="text-align:center;">
       <button style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:18px" onclick="closePopPreviewModal()">✕</button>
-      <h3 style="font-size:18px;margin-bottom:14px;">Proof of Payment Attachment</h3>
+      <h3 style="font-size:17px;font-weight:700;margin-bottom:14px;">Proof of Payment Attachment</h3>
       <div id="popPreviewModalBody" style="margin-bottom:16px;"></div>
-      <button class="btn-action btn-outline" onclick="closePopPreviewModal()">Close Preview</button>
+      <button class="btn-action btn-outline" onclick="closePopPreviewModal()">Close</button>
     </div>
   </div>
 
   <!-- Confirm Delete Account Modal -->
   <div class="modal-backdrop" id="deleteAccountModal">
-    <div class="modal-box" style="border-color:rgba(239,68,68,0.45);max-width:480px;">
+    <div class="modal-box" style="border-color:rgba(239,68,68,0.4);max-width:460px;">
       <button style="position:absolute;top:16px;right:16px;background:none;border:none;color:var(--muted);font-size:18px" onclick="closeDeleteAccountModal()">✕</button>
       <span class="badge badge-red" style="margin-bottom:10px;">Permanent Action</span>
-      <h3 style="font-family:'Manrope',sans-serif;font-size:20px;font-weight:800;margin-bottom:8px;color:#fff;">Delete User Account?</h3>
+      <h3 style="font-family:'Manrope',sans-serif;font-size:18px;font-weight:700;margin-bottom:6px;color:#fff;">Delete User Account?</h3>
       <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
-        This will permanently delete the account from Firestore Cloud, revoke portal login access, and clean up their applications and progress reports.
+        This permanently deletes the account from Firestore, revokes portal login access, and removes associated applications and progress reports.
       </p>
 
       <input type="hidden" id="deleteTargetUserId">
-      <div style="background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:20px;font-size:13px;">
+      <div style="background:var(--card-2);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:13px;">
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-          <span style="color:var(--muted);">Account #:</span>
-          <strong id="delModalAcc" style="color:var(--green);font-family:monospace;">—</strong>
+          <span style="color:var(--muted);">Account #</span>
+          <strong id="delModalAcc" class="mono" style="color:var(--green);">—</strong>
         </div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-          <span style="color:var(--muted);">Full Name:</span>
+          <span style="color:var(--muted);">Full Name</span>
           <strong id="delModalName" style="color:#fff;">—</strong>
         </div>
         <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
-          <span style="color:var(--muted);">Email:</span>
+          <span style="color:var(--muted);">Email</span>
           <span id="delModalEmail" style="color:#fff;">—</span>
         </div>
         <div style="display:flex;justify-content:space-between;">
-          <span style="color:var(--muted);">Role:</span>
+          <span style="color:var(--muted);">Role</span>
           <span id="delModalRole" style="color:var(--gold);text-transform:uppercase;font-weight:700;font-size:11px;">—</span>
         </div>
       </div>
 
       <div style="display:flex;gap:10px;justify-content:flex-end;">
-        <button type="button" class="btn-action btn-outline" style="padding:10px 18px;" onclick="closeDeleteAccountModal()">Cancel</button>
-        <button type="button" class="btn-action" id="btnConfirmDeleteAccount" style="background:#ef4444;color:#fff;padding:10px 18px;font-weight:800;" onclick="confirmDeleteAccount()">
-          🗑 Permanently Delete Account
+        <button type="button" class="btn-action btn-outline" onclick="closeDeleteAccountModal()">Cancel</button>
+        <button type="button" class="btn-action btn-decline" id="btnConfirmDeleteAccount" style="background:#ef4444;color:#fff;border-color:#ef4444;" onclick="confirmDeleteAccount()">
+          Permanently Delete
         </button>
       </div>
     </div>
   </div>
 
   <script>
-    // Top-Left Navigation Menu Bar Controls
+    const TAB_LABELS = {
+      pops: 'Proof of Payments',
+      learningDoc: 'Learning Document',
+      course: 'Video Course Manager',
+      zoom: 'Zoom Meetings',
+      submissions: 'Tasks & Journal Review',
+      progress: 'Student Progress',
+      jm: 'JustMarkets Partners',
+      members: 'Members & Accounts',
+      comments: 'Comment Moderation'
+    };
+
+    function openAdminSidebar() {
+      const sb = document.getElementById('adminSidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (sb) sb.classList.add('open');
+      if (bd) bd.classList.add('show');
+    }
+
+    function closeAdminSidebar() {
+      const sb = document.getElementById('adminSidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (sb) sb.classList.remove('open');
+      if (bd) bd.classList.remove('show');
+    }
+
     function toggleTopMenu(e) {
       if (e) e.stopPropagation();
-      const flyout = document.getElementById('topMenuFlyout');
-      const btn = document.getElementById('topMenuBtn');
-      const isOpen = flyout.classList.contains('show');
-      if (isOpen) {
-        closeTopMenu();
-      } else {
-        flyout.classList.add('show');
-        btn.classList.add('open');
-        btn.setAttribute('aria-expanded', 'true');
-      }
+      const sb = document.getElementById('adminSidebar');
+      if (sb && sb.classList.contains('open')) closeAdminSidebar();
+      else openAdminSidebar();
     }
-
-    function closeTopMenu() {
-      const flyout = document.getElementById('topMenuFlyout');
-      const btn = document.getElementById('topMenuBtn');
-      if (flyout) flyout.classList.remove('show');
-      if (btn) {
-        btn.classList.remove('open');
-        btn.setAttribute('aria-expanded', 'false');
-      }
-    }
+    function closeTopMenu() { closeAdminSidebar(); }
 
     function navigateFromMenu(page, tabId) {
-      closeTopMenu();
+      closeAdminSidebar();
       const currentPage = window.location.pathname.split('/').pop() || 'index.html';
       if (currentPage === page || (currentPage === '' && page === 'index.html')) {
         if (page === 'admin.html' && tabId) {
           switchAdminTab(tabId);
-          try {
-            window.history.replaceState(null, '', `admin.html?tab=${tabId}`);
-          } catch (e) {}
         }
       } else {
         window.location.href = tabId ? `${page}?tab=${tabId}` : page;
       }
     }
 
-    window.addEventListener('click', function(e) {
-      const topMenuWrapper = document.getElementById('topMenuWrapper');
-      if (topMenuWrapper && !topMenuWrapper.contains(e.target)) {
-        closeTopMenu();
+    function copyText(text) {
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('success', 'Copied', 'Link copied to clipboard.'));
       }
-    });
+    }
 
     window.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
-        closeTopMenu();
+        closeAdminSidebar();
+        closeZoomModal();
+        closeProgressModal();
+        closePopPreviewModal();
+        closeDeleteAccountModal();
       }
     });
 
@@ -1436,21 +1603,65 @@
       }
     }
 
+    function updateAdminOverview() {
+      try {
+        const apps = window.RoverStore ? window.RoverStore.getApplications() : [];
+        const pendingPops = apps.filter(a => a.status === 'under_review').length;
+        const users = window.RoverStore ? window.RoverStore.getUsers() : [];
+        const students = users.filter(u => u.role !== 'admin');
+        const paidStudents = students.filter(u => u.paymentStatus === 'paid').length;
+
+        const elPops = document.getElementById('kpiPendingPops');
+        const elPopsHint = document.getElementById('kpiPendingPopsHint');
+        const elCountPops = document.getElementById('countPendingPops');
+        if (elPops) elPops.textContent = pendingPops;
+        if (elCountPops) elCountPops.textContent = pendingPops;
+        if (elPopsHint) {
+          elPopsHint.textContent = pendingPops ? 'Needs review' : 'All caught up';
+          elPopsHint.className = pendingPops ? 'kpi-sub warn' : 'kpi-sub highlight';
+        }
+
+        const elEnrolled = document.getElementById('kpiEnrolledStudents');
+        const elTotalMembers = document.getElementById('kpiTotalMembersHint');
+        if (elEnrolled) elEnrolled.textContent = paidStudents;
+        if (elTotalMembers) elTotalMembers.textContent = `${users.length} total accounts`;
+
+        if (window.AcademyCore) {
+          const tPending = window.AcademyCore.getSubmissions().filter(s => s.status === 'pending').length;
+          const jPending = window.AcademyCore.getJournal().filter(s => s.status === 'pending').length;
+          const totalPendingSubs = tPending + jPending;
+          const elSubs = document.getElementById('kpiPendingSubs');
+          const elCountSubs = document.getElementById('countPendingSubmissions');
+          if (elSubs) elSubs.textContent = totalPendingSubs;
+          if (elCountSubs) elCountSubs.textContent = totalPendingSubs;
+
+          const allLessons = window.AcademyCore.allLessons();
+          const uploadedCount = allLessons.filter(item => item.lesson && item.lesson.videoType && item.lesson.videoType !== 'none').length;
+          const elVid = document.getElementById('kpiUploadedVideos');
+          if (elVid) elVid.textContent = `${uploadedCount}/${allLessons.length}`;
+        }
+      } catch (e) {}
+    }
+
     // Tab Controller
     function switchAdminTab(tabId) {
       document.querySelectorAll('.admin-content').forEach(el => el.style.display = 'none');
       document.querySelectorAll('.admin-tab-btn').forEach(btn => btn.classList.remove('active'));
-
-      // Highlight active flyout item
-      document.querySelectorAll('.flyout-item').forEach(el => el.classList.remove('active'));
-      const activeFlyoutItem = document.getElementById('mItem' + tabId.charAt(0).toUpperCase() + tabId.slice(1));
-      if (activeFlyoutItem) activeFlyoutItem.classList.add('active');
 
       const target = document.getElementById('adminTab-' + tabId);
       if (target) target.style.display = 'block';
 
       const btn = document.getElementById('btnAdminTab' + tabId.charAt(0).toUpperCase() + tabId.slice(1));
       if (btn) btn.classList.add('active');
+
+      const crumb = document.getElementById('adminBreadcrumbTitle');
+      if (crumb) crumb.textContent = TAB_LABELS[tabId] || 'Operations';
+
+      closeAdminSidebar();
+
+      try {
+        window.history.replaceState(null, '', `admin.html?tab=${tabId}`);
+      } catch (e) {}
 
       if (tabId === 'pops') renderPopsTable();
       if (tabId === 'learningDoc') renderLearningDocEditor();
@@ -1463,6 +1674,7 @@
       if (tabId === 'progress') renderProgressTable();
       if (tabId === 'members') renderMembersTable();
       if (tabId === 'comments') renderCommentsTable();
+      updateAdminOverview();
     }
 
     function logout() {
@@ -1482,7 +1694,6 @@
       const filter = document.getElementById('popFilterSelect').value;
       const apps = window.RoverStore.getApplications();
 
-      // Count pending
       const pendingCount = apps.filter(a => a.status === 'under_review').length;
       document.getElementById('countPendingPops').textContent = pendingCount;
 
@@ -1493,7 +1704,8 @@
 
       const tbody = document.getElementById('popsTableBody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No applications match the "${filter}" filter.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No applications match the current filter.</td></tr>`;
+        updateAdminOverview();
         return;
       }
 
@@ -1505,51 +1717,48 @@
         else statusBadge = '<span class="badge badge-blue">Awaiting Payment</span>';
 
         const popRefDisplay = a.popReference
-          ? `<strong style="font-family:monospace;color:var(--green)">${a.popReference}</strong>`
+          ? `<span class="mono" style="color:var(--green);font-weight:600;">${a.popReference}</span>`
           : '<span style="color:var(--muted)">None</span>';
 
         const viewPopBtn = a.popAttachment
-          ? `<button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px;margin-left:6px" onclick="previewPopAttachment('${a.id}')">👁 View POP</button>`
+          ? `<button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px;margin-left:6px" onclick="previewPopAttachment('${a.id}')">View POP</button>`
           : '';
 
         let actionBtns = '';
         if (a.status === 'accepted') {
-          actionBtns = `<span style="color:var(--ok);font-size:12px;font-weight:700">✓ Enrolled</span>`;
+          actionBtns = `<span style="color:var(--ok);font-size:12px;font-weight:600">Enrolled</span>`;
         } else {
           actionBtns = `
             <div style="display:flex;gap:6px;">
-              <button class="btn-action btn-accept" onclick="acceptStudentApplication('${a.id}')" title="Accept student and immediately unlock Learners Portal">✓ Accept</button>
-              <button class="btn-action btn-decline" onclick="declineStudentApplication('${a.id}')" title="Decline application">✕ Decline</button>
+              <button class="btn-action btn-accept" style="padding:5px 10px;font-size:11.5px;" onclick="acceptStudentApplication('${a.id}')">Accept</button>
+              <button class="btn-action btn-decline" style="padding:5px 10px;font-size:11.5px;" onclick="declineStudentApplication('${a.id}')">Decline</button>
             </div>
           `;
         }
 
         return `
           <tr>
-            <td style="font-family:monospace">${a.id}</td>
+            <td class="mono" style="color:var(--muted)">${a.id}</td>
             <td>
-              <strong>${a.studentName}</strong>
-              <div style="font-size:11px;color:var(--muted)">${a.accountNumber} • ${a.studentEmail}</div>
+              <strong style="color:var(--white)">${a.studentName}</strong>
+              <div style="font-size:11.5px;color:var(--muted)">${a.accountNumber} · ${a.studentEmail}</div>
             </td>
             <td>${a.course}</td>
-            <td><strong>R${a.coursePrice || 400}</strong></td>
-            <td>
-              <div style="display:flex;align-items:center">
-                ${popRefDisplay} ${viewPopBtn}
-              </div>
-            </td>
-            <td>${new Date(a.submittedAt).toLocaleDateString()}</td>
+            <td><strong class="tabular">R${a.coursePrice || 400}</strong></td>
+            <td><div style="display:flex;align-items:center">${popRefDisplay} ${viewPopBtn}</div></td>
+            <td class="tabular" style="color:var(--muted)">${new Date(a.submittedAt).toLocaleDateString()}</td>
             <td>${statusBadge}</td>
             <td>${actionBtns}</td>
           </tr>
         `;
       }).join('');
+      updateAdminOverview();
     }
 
     async function acceptStudentApplication(appId) {
       if (!confirm('Accept this student application? This will confirm payment and immediately unlock the Learners Portal for this student.')) return;
       await window.RoverStore.reviewApplication(appId, 'accepted', 'Payment verified by administrator.');
-      toast('success', 'Student Accepted!', 'Application confirmed. Student now has access to the Learners Portal.');
+      toast('success', 'Student Accepted', 'Application confirmed. Student now has access to the Learners Portal.');
       renderPopsTable();
       renderMembersTable();
     }
@@ -1572,13 +1781,13 @@
       const body = document.getElementById('popPreviewModalBody');
       body.innerHTML = `
         <div style="margin-bottom:12px;font-size:13px;color:var(--muted)">
-          Student: <strong style="color:#fff">${app.studentName}</strong> • Reference: <strong style="color:var(--green)">${app.popReference || 'N/A'}</strong> • Amount: <strong style="color:var(--green)">R${app.coursePrice}</strong>
+          Student: <strong style="color:#fff">${app.studentName}</strong> · Reference: <strong style="color:var(--green)">${app.popReference || 'N/A'}</strong> · Amount: <strong style="color:var(--green)">R${app.coursePrice}</strong>
         </div>
         ${isPdf
-          ? `<div style="height:520px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#101917;">
+          ? `<div style="height:500px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--card-2);">
                <iframe src="${app.popAttachment}" style="width:100%;height:100%;border:none;"></iframe>
              </div>`
-          : `<img src="${app.popAttachment}" style="max-width:100%;max-height:480px;border-radius:12px;border:1px solid var(--border)">`
+          : `<img src="${app.popAttachment}" style="max-width:100%;max-height:460px;border-radius:10px;border:1px solid var(--border)">`
         }
       `;
       document.getElementById('popPreviewModal').classList.add('open');
@@ -1593,7 +1802,6 @@
     // -------------------------------------------------------------
     let stagedPdfData = null;
 
-    // Staging a PDF file
     document.addEventListener('DOMContentLoaded', () => {
       const input = document.getElementById('adminPdfInput');
       if (input) {
@@ -1609,7 +1817,7 @@
           if (!file) return;
 
           if (file.size > 10 * 1024 * 1024) {
-            toast('warning', 'PDF Too Large', 'Please upload a PDF under 10MB (current size: ' + (file.size/(1024*1024)).toFixed(1) + ' MB).');
+            toast('warning', 'PDF Too Large', 'Please upload a PDF under 10MB (current size: ' + (file.size / (1024 * 1024)).toFixed(1) + ' MB).');
             e.target.value = '';
             return;
           }
@@ -1645,7 +1853,7 @@
 
       const btn = document.getElementById('btnUploadPdf');
       btn.disabled = true;
-      btn.textContent = 'Uploading to Firestore Cloud...';
+      btn.textContent = 'Publishing...';
 
       const title = document.getElementById('editDocTitle').value.trim();
       const subtitle = document.getElementById('editDocSubtitle').value.trim();
@@ -1659,17 +1867,17 @@
           subtitle: subtitle
         });
 
-        toast('success', 'PDF Document Published!', 'Curriculum synchronized to Firestore Cloud. All accepted students now have instant access.');
+        toast('success', 'PDF Document Published', 'Curriculum synchronized to Firestore Cloud.');
         document.getElementById('adminPdfInput').value = '';
         document.getElementById('adminPdfStagedWrap').style.display = 'none';
         stagedPdfData = null;
         renderLearningDocEditor();
       } catch (err) {
-        console.error("PDF upload error:", err);
+        console.error('PDF upload error:', err);
         toast('error', 'Upload Failed', err.message || 'Could not sync PDF document.');
       } finally {
         btn.disabled = false;
-        btn.textContent = '🚀 Publish & Sync PDF to Firestore Cloud';
+        btn.textContent = 'Publish PDF to Cloud';
       }
     }
 
@@ -1680,9 +1888,9 @@
       const body = document.getElementById('popPreviewModalBody');
       body.innerHTML = `
         <div style="margin-bottom:12px;font-size:13px;color:var(--muted)">
-          Document: <strong style="color:#fff">${docData.pdfFileName || 'Rover_Curriculum.pdf'}</strong> • Size: <strong style="color:var(--green)">${docData.pdfFileSize || ''}</strong>
+          Document: <strong style="color:#fff">${docData.pdfFileName || 'Rover_Curriculum.pdf'}</strong> · Size: <strong style="color:var(--green)">${docData.pdfFileSize || ''}</strong>
         </div>
-        <div style="height:550px;border-radius:12px;overflow:hidden;border:1px solid var(--border);background:#101917;">
+        <div style="height:520px;border-radius:10px;overflow:hidden;border:1px solid var(--border);background:var(--card-2);">
           <iframe src="${docData.pdfDataUrl}#toolbar=0" style="width:100%;height:100%;border:none;"></iframe>
         </div>
       `;
@@ -1701,14 +1909,13 @@
       document.getElementById('editDocTitle').value = docData.title || '';
       document.getElementById('editDocSubtitle').value = docData.subtitle || '';
 
-      // PDF status card
       const badgeWrap = document.getElementById('pdfActiveStatusBadgeWrap');
       const activeCard = document.getElementById('adminActivePdfCard');
 
       if (docData.docType === 'pdf' && docData.pdfDataUrl) {
-        badgeWrap.innerHTML = `<span class="badge badge-ok">✓ Mode: PDF Document Live</span>`;
+        badgeWrap.innerHTML = `<span class="badge badge-ok">Mode: PDF Document Live</span>`;
         activeCard.style.display = 'flex';
-        document.getElementById('adminActivePdfDetails').textContent = `${docData.pdfFileName || 'Curriculum.pdf'} (${docData.pdfFileSize || ''}) • Uploaded: ${new Date(docData.lastUpdated).toLocaleDateString()}`;
+        document.getElementById('adminActivePdfDetails').textContent = `${docData.pdfFileName || 'Curriculum.pdf'} (${docData.pdfFileSize || ''}) · Updated ${new Date(docData.lastUpdated).toLocaleDateString()}`;
       } else {
         badgeWrap.innerHTML = `<span class="badge badge-blue">Mode: Text Chapters</span>`;
         activeCard.style.display = 'none';
@@ -1716,24 +1923,26 @@
 
       const wrap = document.getElementById('chaptersEditorWrap');
       wrap.innerHTML = (docData.chapters || []).map((ch, idx) => `
-        <div style="background:var(--card-2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:16px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-            <strong style="color:var(--green)">Chapter 0${ch.number}</strong>
-            <span style="font-size:11px;color:var(--muted)">Module ID: ch_${ch.number}</span>
+        <details class="doc-chapter-details" ${idx === 0 ? 'open' : ''}>
+          <summary>
+            <span>Chapter 0${ch.number} — ${ch.title}</span>
+            <span style="font-size:12px;color:var(--muted);font-weight:500;">Expand / Edit</span>
+          </summary>
+          <div class="doc-chapter-body">
+            <div class="form-group">
+              <label>Chapter Title</label>
+              <input type="text" id="chTitle_${idx}" class="form-control" value="${ch.title.replace(/"/g, '&quot;')}">
+            </div>
+            <div class="form-group">
+              <label>Short Summary</label>
+              <input type="text" id="chSummary_${idx}" class="form-control" value="${(ch.summary || '').replace(/"/g, '&quot;')}">
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>Chapter Content HTML</label>
+              <textarea id="chContent_${idx}" class="form-control mono" rows="6" style="font-size:12px;">${ch.content.trim()}</textarea>
+            </div>
           </div>
-          <div class="form-group">
-            <label>Chapter Title</label>
-            <input type="text" id="chTitle_${idx}" class="form-control" value="${ch.title.replace(/"/g, '&quot;')}">
-          </div>
-          <div class="form-group">
-            <label>Short Summary / Purpose</label>
-            <input type="text" id="chSummary_${idx}" class="form-control" value="${(ch.summary || '').replace(/"/g, '&quot;')}">
-          </div>
-          <div class="form-group">
-            <label>Chapter Content HTML (Protected In-App Reader Content)</label>
-            <textarea id="chContent_${idx}" class="form-control" rows="6" style="font-family:monospace;font-size:12px">${ch.content.trim()}</textarea>
-          </div>
-        </div>
+        </details>
       `).join('');
     }
 
@@ -1752,7 +1961,7 @@
       });
 
       await window.RoverStore.saveLearningContent(docData);
-      toast('success', 'Curriculum Document Saved!', 'Changes synchronized to Firestore and live for all enrolled students.');
+      toast('success', 'Curriculum Saved', 'Changes synchronized to Firestore.');
     }
 
     async function resetDocToMaster() {
@@ -1771,7 +1980,7 @@
 
       if (!tbody) return;
       if (meetings.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">No Zoom meetings scheduled. Click "+ Create New Zoom Meeting".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">No Zoom meetings scheduled. Click "+ New Zoom Meeting".</td></tr>`;
         return;
       }
 
@@ -1782,31 +1991,31 @@
         return `
         <tr>
           <td>
-            <div style="display:flex;align-items:center;gap:8px;">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
               <strong>${m.topic}</strong>
-              ${isPrimary ? '<span style="font-size:10px;font-weight:700;color:var(--green);background:rgba(163,230,53,0.15);border:1px solid rgba(163,230,53,0.3);padding:1px 6px;border-radius:10px;">★ Primary</span>' : ''}
+              ${isPrimary ? '<span class="badge badge-ok">Primary</span>' : ''}
             </div>
-            <small style="color:var(--muted)">Instructor: ${m.instructor || 'Lethabo Loate'}</small>
+            <div style="font-size:11.5px;color:var(--muted)">Instructor: ${m.instructor || 'Lethabo Loate'}</div>
           </td>
-          <td>${m.scheduleDate} <br><small style="color:var(--muted)">${m.scheduleTime}</small></td>
+          <td>${m.scheduleDate}<div style="font-size:11.5px;color:var(--muted)">${m.scheduleTime}</div></td>
           <td>
             <div style="display:flex;align-items:center;gap:6px;">
-              <a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-size:12px;text-decoration:underline">Test Link ↗</a>
-              <button class="copy-pill" style="font-size:10px;padding:2px 6px;" onclick="copyText('${cleanUrl}')">Copy</button>
+              <a href="${cleanUrl}" target="_blank" rel="noopener noreferrer" style="color:var(--green);font-size:12px;text-decoration:underline">Open ↗</a>
+              <button type="button" class="copy-pill" onclick="copyText('${cleanUrl}')">Copy</button>
             </div>
           </td>
-          <td style="font-family:monospace">${m.meetingId || '—'}</td>
-          <td style="font-family:monospace;color:var(--green)">${m.passcode || '—'}</td>
+          <td class="mono">${m.meetingId || '—'}</td>
+          <td class="mono" style="color:var(--green)">${m.passcode || '—'}</td>
           <td>
             <span class="badge ${m.status === 'active' ? 'badge-ok' : m.status === 'scheduled' ? 'badge-pending' : 'badge-warn'}">
-              ${m.status === 'active' ? '● Active' : m.status === 'scheduled' ? '⏳ Scheduled' : 'Paused'}
+              ${m.status === 'active' ? 'Active' : m.status === 'scheduled' ? 'Scheduled' : 'Paused'}
             </span>
           </td>
           <td>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
-              ${!isPrimary ? `<button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px;color:var(--green);border-color:var(--green);" onclick="setPrimaryZoom('${m.id}')" title="Set this meeting as the primary featured session on the student dashboard">★ Set Primary</button>` : ''}
-              <button class="btn-action btn-outline" style="font-size:11px;padding:4px 8px" onclick="editZoomMeeting('${m.id}')">Edit</button>
-              <button class="btn-action btn-decline" style="font-size:11px;padding:4px 8px" onclick="deleteZoomMeeting('${m.id}')">Delete</button>
+              ${!isPrimary ? `<button class="btn-action btn-outline" style="font-size:11.5px;padding:4px 8px;" onclick="setPrimaryZoom('${m.id}')">Set Primary</button>` : ''}
+              <button class="btn-action btn-outline" style="font-size:11.5px;padding:4px 8px" onclick="editZoomMeeting('${m.id}')">Edit</button>
+              <button class="btn-action btn-decline" style="font-size:11.5px;padding:4px 8px" onclick="deleteZoomMeeting('${m.id}')">Delete</button>
             </div>
           </td>
         </tr>
@@ -1814,7 +2023,7 @@
     }
 
     function openZoomModal(isEdit = false) {
-      document.getElementById('zoomModalTitle').textContent = isEdit ? 'Edit Zoom Meeting' : 'Create New Zoom Meeting';
+      document.getElementById('zoomModalTitle').textContent = isEdit ? 'Edit Zoom Meeting' : 'Create Zoom Meeting';
       if (!isEdit) {
         document.getElementById('zoomEditId').value = '';
         document.getElementById('modalZoomTopic').value = '';
@@ -1823,15 +2032,9 @@
         document.getElementById('modalZoomUrl').value = '';
         document.getElementById('modalZoomId').value = '';
         document.getElementById('modalZoomPasscode').value = '';
-        if (document.getElementById('modalZoomInstructor')) {
-          document.getElementById('modalZoomInstructor').value = 'Lethabo Loate';
-        }
-        if (document.getElementById('modalZoomStatus')) {
-          document.getElementById('modalZoomStatus').value = 'active';
-        }
-        if (document.getElementById('modalZoomPrimary')) {
-          document.getElementById('modalZoomPrimary').checked = true;
-        }
+        if (document.getElementById('modalZoomInstructor')) document.getElementById('modalZoomInstructor').value = 'Lethabo Loate';
+        if (document.getElementById('modalZoomStatus')) document.getElementById('modalZoomStatus').value = 'active';
+        if (document.getElementById('modalZoomPrimary')) document.getElementById('modalZoomPrimary').checked = true;
         document.getElementById('modalZoomInstructions').value = 'Join 5 minutes prior with TradingView open. Review daily candlestick closures.';
       }
       document.getElementById('zoomModal').classList.add('open');
@@ -1848,14 +2051,12 @@
 
     function parseZoomUrlInput(raw) {
       if (!raw) return;
-      // Extract meeting ID from /j/123456789 or Meeting ID: 123 456 789
       const idMatch = raw.match(/\/j\/(\d+)/i) || raw.match(/id[:= ]+(\d[\d\s]+)/i);
       if (idMatch && idMatch[1]) {
         const cleanId = idMatch[1].replace(/(\d{3,4})(?=\d)/g, '$1 ').trim();
         const idInput = document.getElementById('modalZoomId');
         if (idInput && !idInput.value) idInput.value = cleanId;
       }
-      // Extract passcode from ?pwd=xyz or Passcode: xyz
       const pwdMatch = raw.match(/[?&]pwd=([^&\s]+)/i) || raw.match(/passcode[:= ]+([^\s\n]+)/i);
       if (pwdMatch && pwdMatch[1]) {
         const passInput = document.getElementById('modalZoomPasscode');
@@ -1873,15 +2074,9 @@
       document.getElementById('modalZoomUrl').value = m.zoomUrl || '';
       document.getElementById('modalZoomId').value = m.meetingId || '';
       document.getElementById('modalZoomPasscode').value = m.passcode || '';
-      if (document.getElementById('modalZoomInstructor')) {
-        document.getElementById('modalZoomInstructor').value = m.instructor || 'Lethabo Loate';
-      }
-      if (document.getElementById('modalZoomStatus')) {
-        document.getElementById('modalZoomStatus').value = m.status || 'active';
-      }
-      if (document.getElementById('modalZoomPrimary')) {
-        document.getElementById('modalZoomPrimary').checked = !!m.isPrimary;
-      }
+      if (document.getElementById('modalZoomInstructor')) document.getElementById('modalZoomInstructor').value = m.instructor || 'Lethabo Loate';
+      if (document.getElementById('modalZoomStatus')) document.getElementById('modalZoomStatus').value = m.status || 'active';
+      if (document.getElementById('modalZoomPrimary')) document.getElementById('modalZoomPrimary').checked = !!m.isPrimary;
       document.getElementById('modalZoomInstructions').value = m.instructions || '';
       openZoomModal(true);
     }
@@ -1889,7 +2084,7 @@
     async function setPrimaryZoom(id) {
       try {
         await window.RoverStore.setPrimaryZoomMeeting(id);
-        toast('success', 'Primary Meeting Set', 'This meeting is now featured on the student dashboard.');
+        toast('success', 'Primary Meeting Updated', 'This session is now featured on the student dashboard.');
         renderZoomTable();
       } catch (err) {
         toast('error', 'Error', 'Could not update primary meeting.');
@@ -1914,23 +2109,16 @@
         document.getElementById('modalZoomTopic').focus();
         return;
       }
-
       if (!url) {
         toast('warning', 'Missing Link', 'Please enter the Zoom meeting link.');
         document.getElementById('modalZoomUrl').focus();
         return;
       }
-
-      if (!/^https?:\/\//i.test(url)) {
-        url = 'https://' + url;
-      }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
       const btn = document.getElementById('btnSaveZoom');
       const origText = btn ? btn.textContent : '';
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Saving to Cloud...';
-      }
+      if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
       const payload = {
         topic,
@@ -1948,21 +2136,18 @@
       try {
         if (editId) {
           await window.RoverStore.updateZoomMeeting(editId, payload);
-          toast('success', 'Zoom Meeting Updated', 'Meeting updated in cloud and active on student portals.');
+          toast('success', 'Zoom Meeting Updated', 'Meeting synced to cloud.');
         } else {
           await window.RoverStore.addZoomMeeting(payload);
-          toast('success', 'Zoom Meeting Saved', 'New Zoom meeting created and published to students.');
+          toast('success', 'Zoom Meeting Saved', 'New Zoom session published to students.');
         }
         closeZoomModal();
         renderZoomTable();
       } catch (err) {
-        console.error("Save zoom error:", err);
-        toast('error', 'Save Error', 'Could not save Zoom link. Please try again.');
+        console.error('Save zoom error:', err);
+        toast('error', 'Save Error', 'Could not save Zoom link.');
       } finally {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = origText;
-        }
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
       }
     }
 
@@ -1977,11 +2162,9 @@
       }
     }
 
-    // Live update when zoom meetings change in background
     window.addEventListener('roverZoomMeetingsUpdated', () => {
       renderZoomTable();
     });
-
 
     // -------------------------------------------------------------
     // 4. STUDENT PROGRESS MONITORING
@@ -2002,26 +2185,26 @@
 
         return `
           <tr>
-            <td style="font-family:monospace;color:var(--green)">${u.accountNumber}</td>
+            <td class="mono" style="color:var(--green)">${u.accountNumber}</td>
             <td>
               <strong>${u.firstName} ${u.lastName || ''}</strong>
-              <div style="font-size:11px;color:var(--muted)">${u.email}</div>
+              <div style="font-size:11.5px;color:var(--muted)">${u.email}</div>
             </td>
             <td>
-              <div style="display:flex;align-items:center;gap:10px;">
-                <div style="flex:1;background:var(--card-2);height:8px;border-radius:10px;overflow:hidden;border:1px solid var(--border)">
+              <div style="display:flex;align-items:center;gap:10px;min-width:130px;">
+                <div style="flex:1;background:var(--card-2);height:6px;border-radius:4px;overflow:hidden;border:1px solid var(--border)">
                   <div style="background:var(--green);height:100%;width:${pct}%"></div>
                 </div>
-                <strong style="font-size:12px;min-width:35px">${pct}%</strong>
+                <strong class="tabular" style="font-size:12px;min-width:34px;text-align:right;">${pct}%</strong>
               </div>
             </td>
             <td><span class="badge badge-blue">Ch: ${chList}</span></td>
-            <td style="font-size:12px;color:var(--muted);max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
-              "${prog.instructorEvaluation || 'No evaluation written yet.'}"
+            <td style="font-size:12px;color:var(--muted);max-width:260px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+              ${prog.instructorEvaluation || 'No evaluation written yet'}
             </td>
             <td>
-              <button class="btn-action btn-green" style="font-size:11px;padding:6px 12px" onclick="openProgressModal('${u.id}')">
-                Adjust & Send Report ↗
+              <button class="btn-action btn-outline" style="font-size:11.5px;padding:5px 10px" onclick="openProgressModal('${u.id}')">
+                Adjust / Report
               </button>
             </td>
           </tr>
@@ -2075,7 +2258,7 @@
         lastUpdated: new Date().toISOString()
       });
 
-      toast('success', 'Progress Report Dispatched!', 'Student progress updated in cloud and visible on their Learners Portal.');
+      toast('success', 'Evaluation Saved', 'Student progress updated in Firestore.');
       closeProgressModal();
       renderProgressTable();
     }
@@ -2128,7 +2311,7 @@
             const isPaid = u.paymentStatus === 'paid';
             const isUnderReview = u.paymentStatus === 'under_review';
             let statusBadge = '';
-            if (isPaid) statusBadge = '<span class="badge badge-ok">Paid / Enrolled</span>';
+            if (isPaid) statusBadge = '<span class="badge badge-ok">Paid</span>';
             else if (isUnderReview) statusBadge = '<span class="badge badge-warn">Under Review</span>';
             else statusBadge = '<span class="badge badge-red">Unpaid</span>';
 
@@ -2137,21 +2320,21 @@
 
             return `
               <tr>
-                <td style="font-family:monospace;color:var(--green)">${u.accountNumber || '—'}</td>
+                <td class="mono" style="color:var(--green)">${u.accountNumber || '—'}</td>
                 <td><strong>${u.firstName || ''} ${u.lastName || ''}</strong></td>
                 <td>${u.email || '—'}</td>
-                <td>${u.cellNumber || '—'}</td>
+                <td class="tabular">${u.cellNumber || '—'}</td>
                 <td><span class="badge ${u.role === 'admin' ? 'badge-warn' : 'badge-blue'}">${u.role || 'student'}</span></td>
                 <td>${statusBadge}</td>
-                <td>${new Date(u.createdAt || Date.now()).toLocaleDateString()}</td>
+                <td class="tabular" style="color:var(--muted)">${new Date(u.createdAt || Date.now()).toLocaleDateString()}</td>
                 <td>
                   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                    <button class="btn-action ${isPaid ? 'btn-decline' : 'btn-accept'}" style="font-size:11px;padding:4px 8px" onclick="toggleUserPaid('${u.id}')">
+                    <button class="btn-action ${isPaid ? 'btn-outline' : 'btn-accept'}" style="font-size:11.5px;padding:4px 9px" onclick="toggleUserPaid('${u.id}')">
                       ${isPaid ? 'Mark Unpaid' : 'Mark Paid'}
                     </button>
                     ${isProtected
-                      ? `<span class="badge badge-blue" style="font-size:10px;padding:3px 8px;" title="Primary admin and active session accounts are protected">${isSelf ? 'Active Session' : 'Protected'}</span>`
-                      : `<button class="btn-action btn-decline" style="font-size:11px;padding:4px 9px;" onclick="openDeleteAccountModal('${u.id}')">🗑 Delete</button>`
+                      ? `<span class="badge badge-blue">${isSelf ? 'Active' : 'Protected'}</span>`
+                      : `<button class="btn-action btn-decline" style="font-size:11.5px;padding:4px 9px;" onclick="openDeleteAccountModal('${u.id}')">Delete</button>`
                     }
                   </div>
                 </td>
@@ -2161,24 +2344,24 @@
         }
       }
 
-      // Populate Danger Zone Account Selector
       const delSel = document.getElementById('deleteAccountSelect');
       if (delSel) {
         const currentSelection = delSel.value;
         const removable = users.filter(u => !isProtectedAccount(u, cu));
-        delSel.innerHTML = `<option value="">Select an account to delete (${removable.length} removable)...</option>` +
-          removable.map(u => `<option value="${u.id}">${u.accountNumber || 'RT—'} — ${u.firstName || ''} ${u.lastName || ''} (${u.email}) [${u.role || 'student'}]</option>`).join('');
+        delSel.innerHTML = `<option value="">Select an account (${removable.length} removable)...</option>` +
+          removable.map(u => `<option value="${u.id}">${u.accountNumber || 'RT—'} — ${u.firstName || ''} ${u.lastName || ''} (${u.email})</option>`).join('');
         if (currentSelection && removable.some(u => u.id === currentSelection)) {
           delSel.value = currentSelection;
         }
       }
+      updateAdminOverview();
     }
 
     function openDeleteSelectedAccount() {
       const sel = document.getElementById('deleteAccountSelect');
       const userId = sel ? sel.value : '';
       if (!userId) {
-        toast('warning', 'No Account Selected', 'Please select an account from the dropdown or table to delete.');
+        toast('warning', 'No Account Selected', 'Select an account from the dropdown or table first.');
         return;
       }
       openDeleteAccountModal(userId);
@@ -2210,7 +2393,7 @@
       const btn = document.getElementById('btnConfirmDeleteAccount');
       const orig = btn.textContent;
       btn.disabled = true;
-      btn.textContent = 'Deleting from Cloud...';
+      btn.textContent = 'Deleting...';
 
       try {
         await window.RoverStore.deleteUser(userId);
@@ -2236,7 +2419,7 @@
       users[idx].paymentStatus = users[idx].paymentStatus === 'paid' ? 'unpaid' : 'paid';
       window.RoverStore.saveUsers(users);
       await window.RoverStore.syncUserToFirestore(users[idx]);
-      toast('info', 'Status Toggled', `User set to ${users[idx].paymentStatus}`);
+      toast('info', 'Status Updated', `User set to ${users[idx].paymentStatus}`);
       renderMembersTable();
     }
 
@@ -2254,29 +2437,29 @@
 
       const tbody = document.getElementById('commentsTableBody');
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No comments found for "${filter}".</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">No comments found for this filter.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = filtered.map(r => {
         const isHidden = r.hidden || r.status === 'hidden' || r.status === 'flagged';
-        let statusBadge = isHidden
-          ? '<span class="badge badge-warn">Hidden from Site</span>'
-          : '<span class="badge badge-ok">Live on Site</span>';
+        const statusBadge = isHidden
+          ? '<span class="badge badge-warn">Hidden</span>'
+          : '<span class="badge badge-ok">Live</span>';
 
         return `
           <tr>
             <td><strong>${r.name}</strong></td>
-            <td>${r.course}</td>
-            <td style="color:var(--gold)">${'★'.repeat(r.rating || 5)}</td>
-            <td style="max-width:320px;font-size:12px">"${r.text}"</td>
+            <td style="color:var(--muted)">${r.course}</td>
+            <td style="color:var(--gold);white-space:nowrap;">${'★'.repeat(r.rating || 5)}</td>
+            <td style="max-width:340px;font-size:12.5px;color:var(--text-secondary);">"${r.text}"</td>
             <td>${statusBadge}</td>
             <td>
               <div style="display:flex;gap:6px;">
-                <button class="btn-action ${isHidden ? 'btn-accept' : 'btn-decline'}" style="font-size:11px;padding:4px 8px" onclick="toggleReviewVisibility('${r.id}')">
-                  ${isHidden ? 'Show on Site' : 'Hide from Site'}
+                <button class="btn-action ${isHidden ? 'btn-accept' : 'btn-outline'}" style="font-size:11.5px;padding:4px 9px" onclick="toggleReviewVisibility('${r.id}')">
+                  ${isHidden ? 'Show' : 'Hide'}
                 </button>
-                <button class="btn-action btn-decline" style="font-size:11px;padding:4px 8px" onclick="deleteReviewItem('${r.id}')">
+                <button class="btn-action btn-decline" style="font-size:11.5px;padding:4px 9px" onclick="deleteReviewItem('${r.id}')">
                   Delete
                 </button>
               </div>
@@ -2345,6 +2528,11 @@
     window.addEventListener('roverUsersUpdated', () => {
       renderMembersTable();
       renderProgressTable();
+      updateAdminOverview();
+    });
+
+    window.addEventListener('roverAcademySync', () => {
+      updateAdminOverview();
     });
 
     // Initialize View & Deep Linking
@@ -2355,10 +2543,10 @@
       switchAdminTab(tabParam);
     } else {
       renderPopsTable();
+      updateAdminOverview();
     }
   </script>
 
-  <!-- Video Academy admin extensions: course manager, submissions review, partner linking -->
   <script src="academy-core.js"></script>
   <script src="academy-admin.js"></script>
 </body>
