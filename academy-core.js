@@ -74,7 +74,7 @@
         lessons: [
           {
             id: 'l1_1', title: 'History of Trading',
-            duration: 10, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            duration: 10, videoType: 'url', videoUrl: '/videos/history-of-trading.mp4', videoKey: '', videoName: 'History of Trading — narrated lesson video', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
             summary: 'From ancient barter and early commodity routes to organized exchanges and how supply and demand first shaped price discovery.',
             notes: '<h3>1. Where trading began</h3><p>Long before electronic charts, people traded out of necessity. Understanding the origins of trading helps you see what every chart still shows today: buyers and sellers agreeing or disagreeing on value.</p><ul><li><strong>Barter System:</strong> Direct exchange of goods (grain, livestock, metals) without money. Limited because both sides had to want what the other offered at the same time.</li><li><strong>Commodity &amp; Currency Money:</strong> Gold, silver, and minted coins solved portability and trust, allowing traders to store value and compare prices across regions.</li><li><strong>Early Merchant &amp; Futures Contracts:</strong> Traders in Mesopotamia, Venice, and Japan (such as the Dojima Rice Exchange) created forward contracts so farmers and merchants could lock in future prices.</li><li><strong>First Stock Exchange (1602):</strong> The Dutch East India Company issued tradable shares in Amsterdam — creating the first continuous public securities market.</li></ul><h3>Key takeaway</h3><p>Tools have evolved from paper ledgers to digital screens, but <strong>human fear, greed, supply, and demand</strong> remain unchanged.</p>',
             quiz: [
@@ -570,6 +570,21 @@
               return l;
             });
           }
+
+          // Seed the bundled first lesson video for existing curricula that still have no source.
+          // Preserve any instructor-uploaded URL, Firestore video, or local file already configured.
+          existing.lessons.forEach(function (lesson) {
+            var bundledLesson = defByLessonId[lesson && lesson.id];
+            if (!lesson || lesson.id !== 'l1_1' || !bundledLesson || bundledLesson.videoType !== 'url') return;
+            var hasConfiguredVideo = !!(lesson.videoUrl || lesson.videoPath || lesson.videoKey || lesson.videoDocId);
+            var hasNoVideoType = !lesson.videoType || lesson.videoType === 'none';
+            if (!hasConfiguredVideo && hasNoVideoType) {
+              VIDEO_KEYS.forEach(function (key) {
+                if (Object.prototype.hasOwnProperty.call(bundledLesson, key)) lesson[key] = bundledLesson[key];
+              });
+              upgraded = true;
+            }
+          });
 
           var seen = {};
           existing.lessons.forEach(function (l) { if (l && l.id) seen[l.id] = true; });
@@ -1169,6 +1184,9 @@
         snap.forEach(function (d) {
           var v = d.data();
           if (v && v.lessonId && d.id === v.lessonId) {
+            // An empty legacy video record should not hide the bundled first lesson asset.
+            if (v.lessonId === 'l1_1' && (v.videoType || 'none') === 'none' &&
+                !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
             byLesson[v.lessonId] = v;
           }
         });
