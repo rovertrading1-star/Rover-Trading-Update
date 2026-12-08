@@ -110,7 +110,7 @@
           },
           {
             id: 'l1_4', title: 'Analysis of the Marketplace',
-            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            duration: 11, videoType: 'url', videoUrl: 'videos/analysis-of-the-marketplace.mp4', videoKey: '', videoName: 'Analysis of the Marketplace — narrated static chart lesson', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
             summary: 'How to read price objectively: candlestick anatomy, trend structure (HH/HL & LH/LL), support/resistance, and top-down analysis.',
             notes: '<h3>4. Analysing the marketplace cleanly</h3><p>Before risking capital, a trader analyses the marketplace using a structured lens rather than guessing.</p><ul><li><strong>Candlestick Anatomy:</strong> Each candle records Open, High, Low, and Close. The <em>body</em> shows who controlled the session; long <em>wicks</em> show price rejection.</li><li><strong>Market Structure (Trend):</strong> Bullish trends print <strong>Higher Highs (HH) and Higher Lows (HL)</strong>; bearish trends print <strong>Lower Lows (LL) and Lower Highs (LH)</strong>; sideways movement is consolidation.</li><li><strong>Key Levels &amp; Context:</strong> Identify clear support, resistance, and prior swing highs/lows where buyers or sellers previously stepped in strongly.</li><li><strong>Top-Down Workflow:</strong> Start on the <strong>Daily / 4H</strong> chart to set directional bias, move to the <strong>1H</strong> for key zones, and refine timing on the <strong>15M</strong>.</li></ul><p>Never trade a lower-timeframe candle in isolation without knowing the higher-timeframe trend.</p>',
             quiz: [
