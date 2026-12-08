@@ -137,9 +137,11 @@ service cloud.firestore {
 
     // Video Academy: per-lesson video metadata and chunked video uploads
     match /academy_videos/{videoId} {
-      allow read, write: if isValidId(videoId);
+      allow list: if true;
+      allow get, create, update, delete: if isValidId(videoId);
       match /chunks/{chunkId} {
-        allow read, write: if isValidId(videoId) && isValidId(chunkId);
+        allow list: if isValidId(videoId);
+        allow get, create, update, delete: if isValidId(videoId) && isValidId(chunkId);
       }
     }
   }

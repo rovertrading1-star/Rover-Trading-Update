@@ -18,7 +18,7 @@
 
   function videoSig(lesson) {
     if (!lesson) return '';
-    return [lesson.id, lesson.videoType || 'none', lesson.videoUrl || '', lesson.videoDocId || '', lesson.videoKey || '', lesson.videoUpdatedAt || ''].join('|');
+    return [lesson.id, lesson.videoType || 'none', lesson.videoUrl || '', lesson.videoDocId || '', lesson.videoKey || '', lesson.videoChunkCount || 0, lesson.videoUpdatedAt || ''].join('|');
   }
 
   function $(id) { return document.getElementById(id); }
@@ -187,26 +187,37 @@
     if (state.videoObjectUrl) { try { URL.revokeObjectURL(state.videoObjectUrl); } catch (e) {} state.videoObjectUrl = null; }
   }
 
-  function renderVideo(lesson) {
+  function showVideoError(lesson) {
+    var emptyEl = $('videoEmpty');
+    if (!emptyEl) return;
+    emptyEl.innerHTML = '<div class="big">⚠</div><strong>Video could not be loaded</strong>' +
+      '<span style="font-size:12.5px">Please check your connection and try reloading the lesson video.</span>' +
+      '<button class="btn btn-outline btn-sm" style="margin-top:6px" onclick="AcademyPlayer.retryVideo()">↻ Retry video</button>';
+    emptyEl.style.display = 'flex';
+  }
+
+  function renderVideo(lesson, isRetry) {
     cleanupVideo();
     state.currentVideoSig = videoSig(lesson);
     var emptyEl = $('videoEmpty');
     if (lesson && lesson.videoType === 'firestore') {
-      emptyEl.innerHTML = '<div class="big">☁</div><strong>Loading lesson video from Firestore…</strong><span style="font-size:12.5px">Syncing video playback for your session.</span>';
+      emptyEl.innerHTML = '<div class="big">☁</div><strong>Loading lesson video from Firestore…</strong><span id="videoLoadSub" style="font-size:12.5px">Syncing video playback for your session.</span>';
     } else {
       emptyEl.innerHTML = '<div class="big">🎬</div><strong>Lesson video coming soon</strong><span style="font-size:12.5px">Your instructor will upload this lesson\'s recording here. Study the lesson notes below in the meantime.</span>';
     }
     emptyEl.style.display = 'flex';
     $('videoLocalNote').style.display = 'none';
     var forLesson = lesson.id;
-    C.resolveVideo(lesson).then(function (res) {
-      if (state.lessonId !== forLesson) return; // user moved on
-      if (!res) {
-        if (lesson && lesson.videoType && lesson.videoType !== 'none') {
-          emptyEl.innerHTML = '<div class="big">⚠</div><strong>Video could not be loaded</strong><span style="font-size:12.5px">Please check your connection and refresh the page.</span>';
-        }
-        return;
+    var onProgress = function (done, total) {
+      if (state.lessonId !== forLesson) return;
+      var sub = $('videoLoadSub');
+      if (sub && total > 0) {
+        var pct = Math.min(100, Math.round((done / total) * 100));
+        sub.textContent = 'Downloading video (' + done + '/' + total + ' parts • ' + pct + '%)…';
       }
+    };
+
+    var mountPlayable = function (res) {
       emptyEl.style.display = 'none';
       var shell = $('videoShell');
       if (res.kind === 'youtube') {
@@ -220,6 +231,7 @@
         v.controls = true;
         v.controlsList = 'nodownload';
         v.playsInline = true;
+        v.preload = 'metadata';
         v.src = res.src;
         if (res.isObjectUrl || res.localOnly) {
           state.videoObjectUrl = res.src;
@@ -227,6 +239,27 @@
         if (res.localOnly) {
           $('videoLocalNote').style.display = 'block';
         }
+        v.addEventListener('error', function () {
+          if (state.lessonId !== forLesson) return;
+          cleanupVideo();
+          if (!isRetry && typeof C.invalidateVideoCache === 'function') {
+            if (lesson && lesson.videoType === 'firestore') {
+              C.invalidateVideoCache(lesson).then(function () {
+                if (state.lessonId === forLesson) renderVideo(lesson, true);
+              });
+              return;
+            }
+            if (typeof C.resolveCloudFallback === 'function') {
+              C.resolveCloudFallback(lesson, onProgress).then(function (fb) {
+                if (state.lessonId !== forLesson) return;
+                if (fb) mountPlayable(fb);
+                else showVideoError(lesson);
+              });
+              return;
+            }
+          }
+          showVideoError(lesson);
+        });
         v.addEventListener('timeupdate', function () {
           if (!v.duration) return;
           var pct = v.currentTime / v.duration;
@@ -241,7 +274,37 @@
         });
         shell.appendChild(v);
       }
+    };
+
+    C.resolveVideo(lesson, onProgress).then(function (res) {
+      if (state.lessonId !== forLesson) return; // user moved on
+      if (!res) {
+        if (!isRetry && lesson && lesson.videoType && lesson.videoType !== 'none' && typeof C.resolveCloudFallback === 'function') {
+          return C.resolveCloudFallback(lesson, onProgress).then(function (fb) {
+            if (state.lessonId !== forLesson) return;
+            if (fb) mountPlayable(fb);
+            else showVideoError(lesson);
+          });
+        }
+        if (lesson && lesson.videoType && lesson.videoType !== 'none') {
+          showVideoError(lesson);
+        }
+        return;
+      }
+      mountPlayable(res);
     });
+  }
+
+  function retryVideo() {
+    var found = C.getLesson(state.lessonId);
+    if (!found) return;
+    if (typeof C.invalidateVideoCache === 'function') {
+      C.invalidateVideoCache(found.lesson).then(function () {
+        renderVideo(found.lesson, true);
+      });
+    } else {
+      renderVideo(found.lesson, true);
+    }
   }
 
   function markWatched() {
@@ -448,6 +511,7 @@
     submitTask: submitTask,
     prevLesson: function () { step(-1); },
     nextLesson: function () { step(1); },
+    retryVideo: retryVideo,
     lightbox: lightbox
   };
 

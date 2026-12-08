@@ -58,4 +58,18 @@ for (const file of ['academy-core.js', 'academy-player.js', 'academy-dashboard.j
   }
 }
 
-console.log('Bundled public/firebase.js, copied to firebase.js, and synced academy scripts');
+// Mirror bundled video assets between public/videos and root videos/ so both
+// Vite (public/ -> /) and GitHub Pages (repo root -> ./videos/) find them.
+const publicVideosDir = path.join(rootDir, 'public', 'videos');
+const rootVideosDir = path.join(rootDir, 'videos');
+if (fs.existsSync(publicVideosDir)) {
+  fs.mkdirSync(rootVideosDir, { recursive: true });
+  for (const entry of fs.readdirSync(publicVideosDir)) {
+    const src = path.join(publicVideosDir, entry);
+    if (fs.statSync(src).isFile()) {
+      fs.copyFileSync(src, path.join(rootVideosDir, entry));
+    }
+  }
+}
+
+console.log('Bundled public/firebase.js, copied to firebase.js, and synced academy scripts & videos');
