@@ -69,68 +69,68 @@
     chapters: [
       {
         id: 'ch1', number: 1,
-        title: 'Market Structure & Candlestick Foundations',
-        summary: 'Read price like a language: candle anatomy, structural breaks and the four phases of the price cycle.',
+        title: 'Market Foundations',
+        summary: 'Core principles of financial markets: history of trading, the start of modern trading, the marketplace, market analysis, and placing a trade.',
         lessons: [
           {
-            id: 'l1_1', title: 'Candlestick Anatomy — Reading the Battle Between Buyers & Sellers',
-            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Bodies, wicks and displacement: what each candle tells you about institutional participation.',
-            notes: '<h3>What a candle really shows</h3><p>Every candlestick records the struggle between buyers (bids) and sellers (asks) over one timeframe.</p><ul><li><strong>Body:</strong> open → close. Green/bullish means close &gt; open; red/bearish means close &lt; open.</li><li><strong>Wicks:</strong> rejection. A long upper wick = aggressive selling at resistance. A long lower wick = buyers absorbing supply at support.</li><li><strong>Displacement:</strong> a large-body candle signals significant institutional volume moving price toward liquidity.</li></ul><h3>Practical habit</h3><p>Before every session, open the Daily chart and describe the last 5 candles out loud: who won, who was rejected, and where.</p>',
-            quiz: [
-              { q: 'A long lower wick on a candle most often signals…', options: ['Buyers absorbing supply and rejecting lower prices', 'Sellers in full control of the session', 'The market is closed', 'A guaranteed reversal'], answer: 0, explain: 'The lower wick shows price traded down but buyers pushed it back up before the close — absorption/rejection.' },
-              { q: 'A bullish candle closes…', options: ['Below its open', 'Above its open', 'Exactly at its open', 'At its low'], answer: 1, explain: 'Bullish = close > open. The body shows buyers won the session.' },
-              { q: 'A large-body displacement candle usually indicates…', options: ['Low participation and noise', 'Significant institutional volume moving price', 'A broker error', 'Time to always enter immediately'], answer: 1, explain: 'Displacement is the footprint of large participants aggressively repricing the market.' }
-            ],
-            task: { title: 'Candle Annotation Drill', instructions: 'Open any liquid market (e.g. EURUSD or US30) on the 1H chart. Screenshot a section and annotate 5 candles: label the body, upper/lower wicks, and circle any displacement candle. Add one sentence per candle explaining who won the session.', requireScreenshot: true }
-          },
-          {
-            id: 'l1_2', title: 'Market Structure — HH/HL, Break of Structure & Change of Character',
-            duration: 15, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Identify trend direction objectively and spot the first signs of reversal before the crowd.',
-            notes: '<h3>Structure is your map</h3><ul><li><strong>Bullish:</strong> consecutive Higher Highs (HH) and Higher Lows (HL). The trend is intact until the most recent HL is broken with a <em>body close</em>.</li><li><strong>Bearish:</strong> consecutive Lower Lows (LL) and Lower Highs (LH).</li><li><strong>BOS (Break of Structure):</strong> price breaks the prior structural high/low in the direction of the trend — continuation.</li><li><strong>CHoCH (Change of Character):</strong> the first structural break against the trend — early reversal warning.</li></ul><p>Wicks through a level are not breaks. Wait for the body close.</p>',
-            quiz: [
-              { q: 'A bullish trend is defined by…', options: ['Lower lows and lower highs', 'Higher highs and higher lows', 'Random swings', 'Equal highs only'], answer: 1, explain: 'HH + HL sequences define bullish structure.' },
-              { q: 'The bullish trend remains intact until…', options: ['Any wick dips below a low', 'The most recent Higher Low is broken with a body close', 'Three red candles appear', 'The RSI is above 70'], answer: 1, explain: 'Only a decisive body close beyond the last HL invalidates the structure.' },
-              { q: 'A Change of Character (CHoCH) is…', options: ['A continuation signal', 'The first structural indication the trend may be reversing', 'A candlestick pattern', 'A type of order'], answer: 1, explain: 'CHoCH is the first break against the prevailing trend — momentum is shifting.' }
-            ],
-            task: { title: 'Structure Mapping Exercise', instructions: 'On a 1H chart, mark the recent swing points (HH/HL or LH/LL). Label one Break of Structure (BOS) and one Change of Character (CHoCH). Screenshot the annotated chart and write 2–3 sentences explaining why you labelled each break.', requireScreenshot: true }
-          },
-          {
-            id: 'l1_3', title: 'The Four Phases of the Price Cycle',
+            id: 'l1_1', title: 'History of Trading',
             duration: 10, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Expansion, retracement, consolidation, reversal — know which phase you are trading in.',
-            notes: '<h3>Price moves in cycles</h3><ol><li><strong>Expansion:</strong> impulsive displacement in the trend direction.</li><li><strong>Retracement:</strong> price pulls back to rebalance — this is where professionals prepare entries.</li><li><strong>Consolidation:</strong> balance/range; both sides agree on price temporarily. Liquidity builds above and below.</li><li><strong>Reversal:</strong> structure shifts (CHoCH → BOS against the old trend).</li></ol><p>Most losing trades come from entering during expansion (chasing) instead of waiting for the retracement.</p>',
+            summary: 'From ancient barter and early commodity routes to organized exchanges and how supply and demand first shaped price discovery.',
+            notes: '<h3>1. Where trading began</h3><p>Long before electronic charts, people traded out of necessity. Understanding the origins of trading helps you see what every chart still shows today: buyers and sellers agreeing or disagreeing on value.</p><ul><li><strong>Barter System:</strong> Direct exchange of goods (grain, livestock, metals) without money. Limited because both sides had to want what the other offered at the same time.</li><li><strong>Commodity &amp; Currency Money:</strong> Gold, silver, and minted coins solved portability and trust, allowing traders to store value and compare prices across regions.</li><li><strong>Early Merchant &amp; Futures Contracts:</strong> Traders in Mesopotamia, Venice, and Japan (such as the Dojima Rice Exchange) created forward contracts so farmers and merchants could lock in future prices.</li><li><strong>First Stock Exchange (1602):</strong> The Dutch East India Company issued tradable shares in Amsterdam — creating the first continuous public securities market.</li></ul><h3>Key takeaway</h3><p>Tools have evolved from paper ledgers to digital screens, but <strong>human fear, greed, supply, and demand</strong> remain unchanged.</p>',
             quiz: [
-              { q: 'Which phase offers the professional entry preparation window?', options: ['Expansion — chase the move', 'Retracement — wait for price to come back', 'Any phase, it does not matter', 'Only consolidation'], answer: 1, explain: 'Retracements let you enter at refined zones with tight invalidation instead of chasing.' },
-              { q: 'During consolidation, liquidity typically…', options: ['Disappears completely', 'Builds above and below the range', 'Only builds above', 'Moves to another broker'], answer: 1, explain: 'Stops cluster above range highs and below range lows — future fuel for the next expansion.' },
-              { q: 'Entering during expansion usually means…', options: ['The best risk-to-reward', 'Chasing price with poor invalidation placement', 'Guaranteed profit', 'Lower spreads'], answer: 1, explain: 'Chasing expansion forces wide stops and poor R:R — the classic retail mistake.' }
+              { q: 'Why did early societies move from barter to standardized currency?', options: ['Barter was illegal', 'Barter required a double coincidence of wants and was hard to store or divide', 'Currency guaranteed profits', 'Banks banned livestock trading'], answer: 1, explain: 'Standardized money made value portable, divisible, and easy to exchange between any buyer and seller.' },
+              { q: 'Which milestone is widely recognized as the start of public stock trading in 1602?', options: ['The New York Stock Exchange', 'The Dutch East India Company shares traded in Amsterdam', 'Bitcoin mining', 'Electronic Forex brokers'], answer: 1, explain: 'Amsterdam became the first organized stock market when investors bought and sold shares in the Dutch East India Company.' },
+              { q: 'What core force has remained the same from ancient markets to modern charts?', options: ['Wi-Fi speed', 'Supply, demand, and participant psychology', 'Fixed gold prices', 'Paper receipts'], answer: 1, explain: 'Regardless of technology, every price move reflects supply vs. demand and human emotion.' }
             ],
-            task: { title: 'Cycle Phase Hunt', instructions: 'On a Daily or 4H chart find one clear example of each phase: expansion, retracement, consolidation and reversal. Screenshot the chart with all four phases labelled, and note which phase the market is in RIGHT NOW.', requireScreenshot: true }
+            task: { title: 'Trading Evolution Summary', instructions: 'In your own words, write a short 4–6 sentence summary explaining how trading evolved from barter to organized exchanges, and list two market lessons from history that still apply to traders today.', requireScreenshot: false }
           },
           {
-            id: 'l1_4', title: 'Multi-Timeframe Alignment — Top-Down Analysis',
-            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Connect Daily/4H bias to 1H key levels and 15M/5M execution without fighting higher-timeframe flow.',
-            notes: '<h3>Top-down hierarchy</h3><ul><li><strong>Daily / 4H:</strong> sets your directional narrative and draws the primary liquidity targets.</li><li><strong>1H:</strong> defines the current dealing range, premium/discount zones and intermediate swing structure.</li><li><strong>15M / 5M:</strong> used strictly for execution confirmation (CHoCH + refined zone) once price taps a higher-timeframe level.</li></ul><h3>Rule of alignment</h3><p>When lower timeframes disagree with the Daily/4H structure, treat the 15M move as a pullback — not a trend reversal — until higher-timeframe structure breaks.</p>',
-            quiz: [
-              { q: 'Which timeframes determine your primary directional bias?', options: ['1M and 5M', 'Daily and 4H', 'Only the 15M chart', 'Tick charts'], answer: 1, explain: 'Daily and 4H structure represent institutional order flow and keep you aligned with the dominant trend.' },
-              { q: 'The 15M and 5M timeframes should primarily be used for…', options: ['Predicting monthly trends', 'Execution confirmation once price reaches an HTF level', 'Ignoring higher-timeframe zones', 'Holding trades for months'], answer: 1, explain: 'Lower timeframes refine your entry and tighten invalidation after HTF bias and levels align.' },
-              { q: 'If the 15M turns bullish inside a bearish 4H trend without breaking 4H structure, it is most likely…', options: ['A guaranteed long-term reversal', 'A retracement into a 4H supply/premium zone', 'A broker glitch', 'Time to delete stop-losses'], answer: 1, explain: 'Lower-timeframe counter-trend moves are usually the pullbacks that fuel the next HTF leg.' }
-            ],
-            task: { title: 'Top-Down Chart Breakdown', instructions: 'Pick one pair and take three screenshots (Daily, 1H, 15M). State the Daily bias, draw the 1H dealing range, and mark where you would look for a 15M confirmation entry.', requireScreenshot: true }
-          },
-          {
-            id: 'l1_5', title: 'Premium vs. Discount & Key Session Timing',
+            id: 'l1_2', title: 'The Start of Modern Trading',
             duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Buy below equilibrium (50%), sell above equilibrium, and focus exclusively on high-volume London & New York killzones.',
-            notes: '<h3>Price efficiently with equilibrium</h3><ul><li>Draw a Fibonacci/range tool from swing low to swing high: above <strong>50% is Premium</strong> (look for sells); below <strong>50% is Discount</strong> (look for buys).</li><li>Optimal Trade Entry (OTE) zones sit between <strong>61.8% and 78.6%</strong> retracement.</li></ul><h3>Session timing</h3><p>Focus on the <strong>London Open</strong> and <strong>New York Open</strong> when spreads are tight and institutional volume creates clean displacement. Avoid dead Asian-session chop.</p>',
+            summary: 'The transition from physical trading floors and fixed exchange rates to electronic networks, charting platforms, and retail market access.',
+            notes: '<h3>2. How trading became modern</h3><p>Over the last fifty years, three breakthroughs transformed trading from an exclusive floor-broker profession into a global digital industry:</p><ul><li><strong>End of Fixed Exchange Rates (1971):</strong> Moving off the Bretton Woods gold-pegged system allowed major currencies (USD, EUR, GBP, JPY) to float freely against each other — giving birth to the modern Forex market.</li><li><strong>Electronic Order Matching (ECNs &amp; NASDAQ):</strong> Computers replaced crowded open-outcry pits, matching buy and sell orders in milliseconds with transparent live quotes.</li><li><strong>Retail Platforms &amp; Charting:</strong> Internet connectivity, online brokers, TradingView, and MetaTrader (MT4/MT5) gave everyday individuals access to real-time candlestick charts and instant execution.</li></ul><h3>What this means for you</h3><p>Modern access makes it easy to click Buy or Sell — which is why <strong>structured education and risk discipline</strong> matter more than ever.</p>',
             quiz: [
-              { q: 'In a bullish dealing range, high-probability long entries are found in…', options: ['Premium (above 50%)', 'Discount (below 50%)', 'Only at the exact range high', 'After a 500-pip expansion'], answer: 1, explain: 'Smart money accumulates longs at discounted prices below the 50% equilibrium level.' },
-              { q: 'The Optimal Trade Entry (OTE) retracement zone sits between…', options: ['10% and 20%', '61.8% and 78.6%', '95% and 100%', '0% and 15%'], answer: 1, explain: 'Deep retracements into 61.8%–78.6% give superior risk-to-reward and tight invalidation.' },
-              { q: 'Why focus on London and New York open sessions?', options: ['Brokers turn off spreads', 'Institutional volume creates cleaner displacement and liquidity sweeps', 'Price never hits stop-losses then', 'Charts move slower'], answer: 1, explain: 'Peak liquidity and institutional participation occur during the London and New York opens.' }
+              { q: 'What change in the early 1970s created the modern floating Forex market?', options: ['The invention of smartphones', 'The shift away from fixed gold-pegged exchange rates', 'The closing of London markets', 'The banning of paper money'], answer: 1, explain: 'Once currencies floated freely based on supply and demand, global foreign exchange trading expanded rapidly.' },
+              { q: 'How did electronic networks change trade execution compared to open-outcry pits?', options: ['Trades took several weeks to fill', 'Computers began matching buyers and sellers digitally in milliseconds', 'Only governments could see prices', 'Charts were removed'], answer: 1, explain: 'Electronic matching lowered costs, sped up execution, and brought live quotes onto screens worldwide.' },
+              { q: 'Because modern platforms make entering trades instant, a beginner\'s biggest priority is…', options: ['Using maximum leverage right away', 'Education, structured analysis, and strict risk management', 'Trading every minute of the day', 'Copying random internet calls'], answer: 1, explain: 'Easy access without a plan leads to fast losses; structured education protects your capital.' }
             ],
-            task: { title: 'Equilibrium & Session Log', instructions: 'Draw a 0–50–100% dealing range on two recent 4H swings, label the Premium and Discount halves, and mark the London & NY open windows on a 15M chart screenshot.', requireScreenshot: true }
+            task: { title: 'Modern Chart Setup Drill', instructions: 'Open TradingView or MetaTrader (MT5), load a clean candlestick chart on EURUSD or XAUUSD (1H timeframe), and attach a screenshot showing the live price scale, timeframe bar, and candlesticks clearly.', requireScreenshot: true }
+          },
+          {
+            id: 'l1_3', title: 'The Marketplace',
+            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Inside the financial marketplace: asset classes, institutional vs. retail participants, trading sessions, Bid/Ask, spreads, and liquidity.',
+            notes: '<h3>3. Inside the financial marketplace</h3><p>The marketplace is the global network where assets are bought and sold every day.</p><ul><li><strong>Major Asset Classes:</strong> <em>Forex</em> (currency pairs like EURUSD), <em>Indices</em> (US30, NAS100), <em>Commodities</em> (Gold / XAUUSD, Oil), and <em>Crypto/Equities</em>.</li><li><strong>Key Participants:</strong> Central banks, commercial banks, institutional funds, corporations hedging risk, and retail traders.</li><li><strong>Trading Sessions (SAST / Global):</strong> Sydney, Tokyo (Asian), London, and New York. Peak liquidity and clean moves occur during the <strong>London Open</strong> and <strong>London–New York overlap</strong>.</li><li><strong>Core Quote Terms:</strong> <em>Bid</em> (price to sell), <em>Ask</em> (price to buy), <em>Spread</em> (Ask minus Bid), <em>Pip/Point</em> (unit of price change), and <em>Margin/Leverage</em>.</li></ul><p>Liquidity is the lifeblood of the marketplace: higher volume generally means tighter spreads and cleaner price movement.</p>',
+            quiz: [
+              { q: 'What is the "spread" on a trading quote?', options: ['Your weekly profit target', 'The difference between the Ask (buy) price and the Bid (sell) price', 'The broker\'s server location', 'The timeframe of a candle'], answer: 1, explain: 'Spread = Ask − Bid; it is the built-in transaction cost when opening a position.' },
+              { q: 'When does the financial marketplace generally experience peak liquidity and tightest spreads?', options: ['During the London session and London–New York overlap', 'During weekend market closure', 'During low-volume public holidays', 'Only for 5 minutes at midnight'], answer: 0, explain: 'Major banks and institutions are most active during London and New York hours.' },
+              { q: 'Which participants move the largest volume in the global currency and index marketplace?', options: ['Central banks, commercial banks, and institutional funds', 'Retail traders with small demo accounts', 'Social media influencers', 'Local currency booths'], answer: 0, explain: 'Institutional flow drives major liquidity, while retail traders align with that momentum.' }
+            ],
+            task: { title: 'Marketplace Snapshot Log', instructions: 'Open your broker or charting watchlist and record 3 instruments from different classes (e.g. EURUSD, XAUUSD, NAS100). Write down each instrument\'s Bid price, Ask price, Spread, and which trading session is currently active.', requireScreenshot: false }
+          },
+          {
+            id: 'l1_4', title: 'Analysis of the Marketplace',
+            duration: 14, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'How to read price objectively: candlestick anatomy, trend structure (HH/HL & LH/LL), support/resistance, and top-down analysis.',
+            notes: '<h3>4. Analysing the marketplace cleanly</h3><p>Before risking capital, a trader analyses the marketplace using a structured lens rather than guessing.</p><ul><li><strong>Candlestick Anatomy:</strong> Each candle records Open, High, Low, and Close. The <em>body</em> shows who controlled the session; long <em>wicks</em> show price rejection.</li><li><strong>Market Structure (Trend):</strong> Bullish trends print <strong>Higher Highs (HH) and Higher Lows (HL)</strong>; bearish trends print <strong>Lower Lows (LL) and Lower Highs (LH)</strong>; sideways movement is consolidation.</li><li><strong>Key Levels &amp; Context:</strong> Identify clear support, resistance, and prior swing highs/lows where buyers or sellers previously stepped in strongly.</li><li><strong>Top-Down Workflow:</strong> Start on the <strong>Daily / 4H</strong> chart to set directional bias, move to the <strong>1H</strong> for key zones, and refine timing on the <strong>15M</strong>.</li></ul><p>Never trade a lower-timeframe candle in isolation without knowing the higher-timeframe trend.</p>',
+            quiz: [
+              { q: 'A bullish market trend is structurally defined by…', options: ['Lower Lows and Lower Highs', 'Higher Highs (HH) and Higher Lows (HL)', 'Sideways equal candles', 'Ignoring support and resistance'], answer: 1, explain: 'Consecutive Higher Highs and Higher Lows confirm buyers are stepping in at higher prices.' },
+              { q: 'What does a long lower wick on a candlestick usually indicate?', options: ['Buyers absorbed selling pressure and rejected lower prices', 'Sellers closed the exchange', 'Zero trading volume', 'A broken chart'], answer: 0, explain: 'Price pushed down during the session, then buyers drove it back up before the close.' },
+              { q: 'Why do Rover traders start with Daily/4H charts before looking at the 15M chart?', options: ['Higher timeframes set dominant direction and prevent fighting the main trend', 'Daily charts update every second', '15M charts do not have candlesticks', 'Brokers require it'], answer: 0, explain: 'Top-down analysis aligns your entries with higher-timeframe institutional flow.' }
+            ],
+            task: { title: 'Market Analysis Breakdown', instructions: 'Open a 4H or 1H chart on any major pair. Mark the recent swing highs/lows (HH/HL or LH/LL), draw one key support or resistance zone, and attach an annotated screenshot explaining whether the bias is bullish, bearish, or consolidating.', requireScreenshot: true }
+          },
+          {
+            id: 'l1_5', title: 'Placing a Trade',
+            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            summary: 'Step-by-step execution on your demo platform: market vs. pending orders, lot sizing, Stop-Loss, Take-Profit, and pre-trade checks.',
+            notes: '<h3>5. Executing a trade safely</h3><p>Placing a trade is the final step after analysis and risk calculation — never an impulse click.</p><ul><li><strong>Order Types:</strong> <em>Market Execution</em> enters immediately at the current Bid/Ask price. <em>Pending Orders</em> (Buy Limit, Sell Limit, Buy Stop, Sell Stop) trigger automatically only if price reaches your chosen level.</li><li><strong>Lot Size Controls Risk:</strong> Micro (0.01), Mini (0.10), and Standard (1.00) lots determine how much each pip move is worth. Always size positions to risk <strong>1% or less</strong> on demo practice.</li><li><strong>Mandatory Protection (SL &amp; TP):</strong> Every trade needs a <strong>Stop-Loss (SL)</strong> placed beyond structural invalidation and a <strong>Take-Profit (TP)</strong> at your target zone before opening the position.</li></ul><h3>Pre-Trade Checklist</h3><ol><li>Confirm direction &amp; zone from your analysis.</li><li>Calculate lot size based on Stop-Loss distance.</li><li>Verify spread, enter SL and TP, then execute and log the trade.</li></ol>',
+            quiz: [
+              { q: 'Which order type enters the market immediately at the current available Bid/Ask price?', options: ['Buy Limit', 'Market Execution', 'Sell Stop', 'Pending Retest'], answer: 1, explain: 'Market execution fills right away at current market price; Limit/Stop orders wait for your specified price.' },
+              { q: 'When should your Stop-Loss and Take-Profit levels be decided?', options: ['After the trade goes into heavy drawdown', 'Before placing the trade, based on structural invalidation and targets', 'Only on Fridays', 'Never on a demo account'], answer: 1, explain: 'Defining invalidation and targets beforehand keeps execution disciplined and emotion-free.' },
+              { q: 'What does lot size primarily control when placing a trade?', options: ['How much each pip movement gains or loses in monetary value', 'The colour of candlesticks', 'The broker\'s market hours', 'Your chart timeframe'], answer: 0, explain: 'Lot size scales your pip value so your Stop-Loss equals your exact planned risk percentage.' }
+            ],
+            task: { title: 'First Demo Trade Execution', instructions: 'On your demo account (MT5 or TradingView paper trading), execute ONE planned practice trade using 0.01 lots (or 1% calculated risk) with both a Stop-Loss and Take-Profit attached. Screenshot the order window or open/closed trade showing SL & TP and explain your reason for entering.', requireScreenshot: true }
           }
         ]
       },
@@ -459,13 +459,51 @@
       var byId = {};
       copy.chapters.forEach(function (ch) { if (ch && ch.id) byId[ch.id] = ch; });
 
+      var LEGACY_CH1_TITLES = {
+        l1_1: 'Candlestick Anatomy — Reading the Battle Between Buyers & Sellers',
+        l1_2: 'Market Structure — HH/HL, Break of Structure & Change of Character',
+        l1_3: 'The Four Phases of the Price Cycle',
+        l1_4: 'Multi-Timeframe Alignment — Top-Down Analysis',
+        l1_5: 'Premium vs. Discount & Key Session Timing'
+      };
+      var VIDEO_KEYS = ['videoType', 'videoUrl', 'videoPath', 'videoKey', 'videoDocId', 'videoName', 'videoSize', 'videoMimeType', 'videoChunkCount', 'videoUpdatedAt'];
+
       def.chapters.forEach(function (defCh) {
         var existing = byId[defCh.id];
         if (!existing) {
           copy.chapters.push(JSON.parse(JSON.stringify(defCh)));
           upgraded = true;
         } else {
+          if (defCh.id === 'ch1') {
+            if (existing.title === 'Market Structure & Candlestick Foundations') {
+              existing.title = defCh.title;
+              upgraded = true;
+            }
+            if (existing.summary === 'Read price like a language: candle anatomy, structural breaks and the four phases of the price cycle.') {
+              existing.summary = defCh.summary;
+              upgraded = true;
+            }
+          }
           if (!Array.isArray(existing.lessons)) { existing.lessons = []; upgraded = true; }
+          var defByLessonId = {};
+          defCh.lessons.forEach(function (dl) { defByLessonId[dl.id] = dl; });
+
+          if (defCh.id === 'ch1') {
+            existing.lessons = existing.lessons.map(function (l) {
+              if (l && l.id && LEGACY_CH1_TITLES[l.id] && l.title === LEGACY_CH1_TITLES[l.id] && defByLessonId[l.id]) {
+                var migrated = JSON.parse(JSON.stringify(defByLessonId[l.id]));
+                VIDEO_KEYS.forEach(function (k) {
+                  if (Object.prototype.hasOwnProperty.call(l, k) && l[k] !== undefined) {
+                    migrated[k] = l[k];
+                  }
+                });
+                upgraded = true;
+                return migrated;
+              }
+              return l;
+            });
+          }
+
           var seen = {};
           existing.lessons.forEach(function (l) { if (l && l.id) seen[l.id] = true; });
           defCh.lessons.forEach(function (defLesson) {
