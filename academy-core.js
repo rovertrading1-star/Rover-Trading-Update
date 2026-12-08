@@ -74,7 +74,7 @@
         lessons: [
           {
             id: 'l1_1', title: 'History of Trading',
-            duration: 10, videoType: 'url', videoUrl: '/videos/history-of-trading.mp4', videoKey: '', videoName: 'History of Trading — narrated lesson video', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
+            duration: 10, videoType: 'url', videoUrl: 'videos/history-of-trading.mp4', videoKey: '', videoName: 'History of Trading — narrated lesson video', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
             summary: 'From ancient barter and early commodity routes to organized exchanges and how supply and demand first shaped price discovery.',
             notes: '<h3>1. Where trading began</h3><p>Long before electronic charts, people traded out of necessity. Understanding the origins of trading helps you see what every chart still shows today: buyers and sellers agreeing or disagreeing on value.</p><ul><li><strong>Barter System:</strong> Direct exchange of goods (grain, livestock, metals) without money. Limited because both sides had to want what the other offered at the same time.</li><li><strong>Commodity &amp; Currency Money:</strong> Gold, silver, and minted coins solved portability and trust, allowing traders to store value and compare prices across regions.</li><li><strong>Early Merchant &amp; Futures Contracts:</strong> Traders in Mesopotamia, Venice, and Japan (such as the Dojima Rice Exchange) created forward contracts so farmers and merchants could lock in future prices.</li><li><strong>First Stock Exchange (1602):</strong> The Dutch East India Company issued tradable shares in Amsterdam — creating the first continuous public securities market.</li></ul><h3>Key takeaway</h3><p>Tools have evolved from paper ledgers to digital screens, but <strong>human fear, greed, supply, and demand</strong> remain unchanged.</p>',
             quiz: [
@@ -572,9 +572,13 @@
           }
 
           // Seed the bundled first lesson video for existing curricula that still have no source.
-          // Preserve any instructor-uploaded URL, Firestore video, or local file already configured.
+          // Also normalize legacy root-relative '/videos/...' paths for subpath hosting (GitHub Pages).
           existing.lessons.forEach(function (lesson) {
             var bundledLesson = defByLessonId[lesson && lesson.id];
+            if (lesson && lesson.videoType === 'url' && lesson.videoUrl === '/videos/history-of-trading.mp4') {
+              lesson.videoUrl = 'videos/history-of-trading.mp4';
+              upgraded = true;
+            }
             if (!lesson || lesson.id !== 'l1_1' || !bundledLesson || bundledLesson.videoType !== 'url') return;
             var hasConfiguredVideo = !!(lesson.videoUrl || lesson.videoPath || lesson.videoKey || lesson.videoDocId);
             var hasNoVideoType = !lesson.videoType || lesson.videoType === 'none';
@@ -1069,35 +1073,160 @@
         }
       } catch (e) { console.warn('Video cleanup note:', e); }
     },
+    invalidateVideoCache: async function (lesson) {
+      if (!lesson) return;
+      var keys = [lesson.videoDocId, lesson.videoKey].filter(Boolean);
+      for (var i = 0; i < keys.length; i++) {
+        try { await idbDelete(keys[i]); } catch (e) {}
+      }
+    },
+    resolveCloudFallback: async function (lesson, onProgress) {
+      if (!lesson || !lesson.id || !window.db) return null;
+      try {
+        var snap = await window.db.collection('academy_videos').doc(lesson.id).get();
+        if (!snap || !snap.exists()) return null;
+        var v = snap.data();
+        if (!v || !v.videoType || v.videoType === 'none') return null;
+        if (v.videoType === 'local') return null;
+        var sameAsCurrent = (v.videoType === lesson.videoType) &&
+          ((v.videoDocId || '') === (lesson.videoDocId || '')) &&
+          ((v.videoUrl || '') === (lesson.videoUrl || ''));
+        if (sameAsCurrent && lesson.videoType !== 'firestore') return null;
+        var merged = Object.assign({}, lesson, {
+          videoType: v.videoType,
+          videoUrl: v.videoUrl || '',
+          videoPath: v.videoPath || '',
+          videoKey: v.videoKey || '',
+          videoDocId: v.videoDocId || '',
+          videoName: v.videoName || '',
+          videoSize: Number(v.videoSize) || 0,
+          videoMimeType: v.videoMimeType || '',
+          videoChunkCount: Number(v.videoChunkCount) || 0,
+          videoUpdatedAt: v.updatedAt || lesson.videoUpdatedAt || ''
+        });
+        try {
+          var curr = this.getCurriculum();
+          var updated = false;
+          curr.chapters.forEach(function (ch) {
+            ch.lessons.forEach(function (l, idx) {
+              if (l.id === lesson.id) { ch.lessons[idx] = merged; updated = true; }
+            });
+          });
+          if (updated) {
+            writeLS(LS.curriculum, curr);
+            emit('roverAcademySync', { collection: 'curriculum', source: 'video-fallback' });
+          }
+        } catch (e) {}
+        return await this.resolveVideo(merged, onProgress);
+      } catch (e) {
+        console.warn('Cloud video fallback note:', e);
+        return null;
+      }
+    },
     // Resolve a playable source for a lesson. Returns { kind, src } or null.
-    resolveVideo: async function (lesson) {
+    resolveVideo: async function (lesson, onProgress) {
       if (!lesson || !lesson.videoType || lesson.videoType === 'none') return null;
       if (lesson.videoType === 'youtube') {
         var id = youtubeId(lesson.videoUrl);
         return id ? { kind: 'youtube', src: 'https://www.youtube-nocookie.com/embed/' + id + '?rel=0' } : null;
       }
       if (lesson.videoType === 'storage' || lesson.videoType === 'url') {
-        return lesson.videoUrl ? { kind: 'file', src: lesson.videoUrl } : null;
+        if (!lesson.videoUrl) return null;
+        var rawUrl = String(lesson.videoUrl).trim();
+        // Resolve relative / repo-local video URLs across both Vite dev/build (public/ served at /)
+        // and GitHub Pages subpath hosting (/Rover-Trading-Update/ where assets may live at videos/ or public/videos/).
+        if (lesson.videoType === 'url' && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl) && rawUrl.indexOf('//') !== 0) {
+          var cleanRel = rawUrl.replace(/^\/+/, '');
+          var candidates = [];
+          if (cleanRel.indexOf('public/') === 0) {
+            candidates.push(cleanRel, cleanRel.replace(/^public\//, ''), '/' + cleanRel.replace(/^public\//, ''));
+          } else {
+            candidates.push(cleanRel, 'public/' + cleanRel, '/' + cleanRel);
+          }
+          if (typeof fetch === 'function') {
+            for (var cIdx = 0; cIdx < candidates.length; cIdx++) {
+              try {
+                var headRes = await fetch(candidates[cIdx], { method: 'HEAD' });
+                if (headRes && headRes.ok) {
+                  return { kind: 'file', src: candidates[cIdx] };
+                }
+              } catch (e) {}
+            }
+          }
+          return { kind: 'file', src: candidates[0] };
+        }
+        return { kind: 'file', src: rawUrl };
       }
       if (lesson.videoType === 'firestore') {
         var docId = lesson.videoDocId || lesson.videoKey;
+        var chunkCount = Number(lesson.videoChunkCount) || 0;
+        var mimeType = lesson.videoMimeType || 'video/mp4';
+
+        // If metadata is incomplete locally, query single-doc metadata first (uses SDK + REST fallback)
+        if ((!docId || chunkCount <= 0) && window.db) {
+          try {
+            var metaSnap = await window.db.collection('academy_videos').doc(docId || lesson.id).get();
+            if ((!metaSnap || !metaSnap.exists()) && docId && docId !== lesson.id) {
+              metaSnap = await window.db.collection('academy_videos').doc(lesson.id).get();
+            }
+            if (metaSnap && metaSnap.exists()) {
+              var m = metaSnap.data() || {};
+              if (m.videoType && m.videoType !== 'firestore' && m.videoType !== 'none') {
+                return await this.resolveVideo(Object.assign({}, lesson, m), onProgress);
+              }
+              docId = m.videoDocId || m.videoKey || docId;
+              chunkCount = Number(m.videoChunkCount) || chunkCount;
+              mimeType = m.videoMimeType || mimeType;
+            }
+          } catch (e) { console.warn('Video metadata fetch note:', e); }
+        }
+
         if (!docId) return null;
         try {
           var cached = await idbGet(docId);
-          if (cached) return { kind: 'file', src: URL.createObjectURL(cached), firestoreSynced: true, isObjectUrl: true };
+          if (cached && cached.size > 0) {
+            return { kind: 'file', src: URL.createObjectURL(cached), firestoreSynced: true, isObjectUrl: true, docId: docId };
+          }
+          if (cached && cached.size === 0) {
+            await idbDelete(docId).catch(function () {});
+          }
         } catch (e) {}
+
         if (!window.db) return null;
         try {
           var cRef = window.db.collection('academy_videos').doc(docId).collection('chunks');
-          var chunkCount = Number(lesson.videoChunkCount) || 0;
           var orderedChunks = [];
+
+          var fetchChunkWithRetry = async function (ci) {
+            var lastErr;
+            for (var attempt = 0; attempt < 3; attempt++) {
+              try {
+                var snap = await cRef.doc('chunk_' + ci).get();
+                if (snap && snap.exists() && snap.data() && snap.data().data) {
+                  return snap.data().data;
+                }
+              } catch (err) {
+                lastErr = err;
+              }
+              if (attempt < 2) {
+                await new Promise(function (r) { setTimeout(r, 250 * (attempt + 1)); });
+              }
+            }
+            if (lastErr) throw lastErr;
+            return null;
+          };
+
           if (chunkCount > 0) {
+            var loadedCount = 0;
+            if (onProgress) onProgress(0, chunkCount);
             for (var start = 0; start < chunkCount; start += 6) {
               var gets = [];
               for (var idx = start; idx < Math.min(chunkCount, start + 6); idx++) {
                 (function (ci) {
-                  gets.push(cRef.doc('chunk_' + ci).get().then(function (snap) {
-                    if (snap && snap.exists()) orderedChunks[ci] = snap.data().data;
+                  gets.push(fetchChunkWithRetry(ci).then(function (data) {
+                    orderedChunks[ci] = data;
+                    loadedCount++;
+                    if (onProgress) onProgress(loadedCount, chunkCount);
                   }));
                 })(idx);
               }
@@ -1111,19 +1240,24 @@
             orderedChunks = list.map(function (c) { return c.data; });
           }
 
+          if (!orderedChunks.length) return null;
+          var expectedCount = chunkCount > 0 ? chunkCount : orderedChunks.length;
           var parts = [];
-          for (var p = 0; p < orderedChunks.length; p++) {
+          for (var p = 0; p < expectedCount; p++) {
             var b64 = orderedChunks[p];
-            if (!b64) continue;
+            if (!b64) {
+              throw new Error('Missing video chunk ' + p + ' of ' + expectedCount);
+            }
             var bin = atob(b64);
             var bytes = new Uint8Array(bin.length);
             for (var bi = 0; bi < bin.length; bi++) bytes[bi] = bin.charCodeAt(bi);
             parts.push(bytes);
           }
           if (!parts.length) return null;
-          var blob = new Blob(parts, { type: lesson.videoMimeType || 'video/mp4' });
+          var blob = new Blob(parts, { type: mimeType });
+          if (!blob.size) return null;
           try { await idbPut(docId, blob); } catch (e) {}
-          return { kind: 'file', src: URL.createObjectURL(blob), firestoreSynced: true, isObjectUrl: true };
+          return { kind: 'file', src: URL.createObjectURL(blob), firestoreSynced: true, isObjectUrl: true, docId: docId };
         } catch (e) {
           console.warn('Firestore video load note:', e);
         }
@@ -1132,8 +1266,11 @@
       if (lesson.videoType === 'local' && lesson.videoKey) {
         try {
           var localBlob = await idbGet(lesson.videoKey);
-          if (localBlob) return { kind: 'file', src: URL.createObjectURL(localBlob), localOnly: true, isObjectUrl: true };
+          if (localBlob && localBlob.size > 0) {
+            return { kind: 'file', src: URL.createObjectURL(localBlob), localOnly: true, isObjectUrl: true };
+          }
         } catch (e) { console.warn('Local video read note:', e); }
+        return await this.resolveCloudFallback(lesson, onProgress);
       }
       return null;
     },
@@ -1155,75 +1292,92 @@
   window.AcademyCore = AcademyCore;
 
   // ----------------------------------------------------------
-  // Background cloud sync (non-blocking, mirrors firebase.js style)
+  // Background cloud sync (non-blocking, with one-shot REST fallback)
   // ----------------------------------------------------------
+  function applyCloudCurriculumDoc(data) {
+    if (!data || !data.chapters) return;
+    var res = AcademyCore.normalizeCurriculum(data);
+    writeLS(LS.curriculum, res.curriculum);
+    emit('roverAcademySync', { collection: 'curriculum' });
+    if (res.upgraded && window.db) {
+      res.curriculum.lastUpdated = new Date().toISOString();
+      window.db.collection('learning_content').doc('academy_curriculum').set(res.curriculum).catch(function () {});
+    }
+  }
+
+  function applyCloudVideosSnap(snap) {
+    if (!snap) return;
+    var byLesson = {};
+    snap.forEach(function (d) {
+      var v = d.data();
+      if (v && v.lessonId && d.id === v.lessonId) {
+        // An empty legacy video record should not hide the bundled first lesson asset.
+        if (v.lessonId === 'l1_1' && (v.videoType || 'none') === 'none' &&
+            !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
+        byLesson[v.lessonId] = v;
+      }
+    });
+    var lessonIds = Object.keys(byLesson);
+    if (!lessonIds.length) return;
+    var curr = AcademyCore.getCurriculum();
+    var changed = false;
+    curr.chapters.forEach(function (ch) {
+      ch.lessons.forEach(function (l) {
+        var v = byLesson[l.id];
+        if (!v) return;
+        var same = (l.videoType || 'none') === (v.videoType || 'none') &&
+          (l.videoUrl || '') === (v.videoUrl || '') &&
+          (l.videoDocId || '') === (v.videoDocId || '') &&
+          (l.videoKey || '') === (v.videoKey || '') &&
+          (Number(l.videoChunkCount) || 0) === (Number(v.videoChunkCount) || 0) &&
+          (l.videoUpdatedAt || '') === (v.updatedAt || '');
+        if (!same) {
+          l.videoType = v.videoType || 'none';
+          l.videoUrl = v.videoUrl || '';
+          l.videoPath = v.videoPath || '';
+          l.videoKey = v.videoKey || '';
+          l.videoDocId = v.videoDocId || '';
+          l.videoName = v.videoName || '';
+          l.videoSize = Number(v.videoSize) || 0;
+          l.videoMimeType = v.videoMimeType || '';
+          l.videoChunkCount = Number(v.videoChunkCount) || 0;
+          l.videoUpdatedAt = v.updatedAt || '';
+          changed = true;
+        }
+      });
+    });
+    if (changed) {
+      writeLS(LS.curriculum, curr);
+      emit('roverAcademySync', { collection: 'curriculum', source: 'videos' });
+    }
+  }
+
   function startSync() {
     if (!window.db) return;
     try {
-      // Curriculum doc
+      // Immediate one-shot reads (use REST fallback automatically if WebChannel is blocked on GitHub Pages / Edge)
+      window.db.collection('learning_content').doc('academy_curriculum').get()
+        .then(function (d) {
+          if (d && d.exists()) applyCloudCurriculumDoc(d.data());
+        })
+        .catch(function () {});
+      window.db.collection('academy_videos').get()
+        .then(applyCloudVideosSnap)
+        .catch(function () {});
+
+      // Real-time Curriculum doc
       window.db.collection('learning_content').doc('academy_curriculum').onSnapshot(function (d) {
         if (d && d.exists()) {
-          var data = d.data();
-          if (data && data.chapters) {
-            var res = AcademyCore.normalizeCurriculum(data);
-            writeLS(LS.curriculum, res.curriculum);
-            emit('roverAcademySync', { collection: 'curriculum' });
-            if (res.upgraded) {
-              res.curriculum.lastUpdated = new Date().toISOString();
-              window.db.collection('learning_content').doc('academy_curriculum').set(res.curriculum).catch(function () {});
-            }
-          }
+          applyCloudCurriculumDoc(d.data());
         } else {
           window.db.collection('learning_content').doc('academy_curriculum').set(JSON.parse(JSON.stringify(DEFAULT_CURRICULUM))).catch(function () {});
         }
       }, function (err) { console.warn('Academy curriculum sync note:', err && err.message); });
 
       // Canonical per-lesson video sync collection (mirrors uploaded videos/URLs across all sessions)
-      window.db.collection('academy_videos').onSnapshot(function (snap) {
-        var byLesson = {};
-        snap.forEach(function (d) {
-          var v = d.data();
-          if (v && v.lessonId && d.id === v.lessonId) {
-            // An empty legacy video record should not hide the bundled first lesson asset.
-            if (v.lessonId === 'l1_1' && (v.videoType || 'none') === 'none' &&
-                !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
-            byLesson[v.lessonId] = v;
-          }
-        });
-        var lessonIds = Object.keys(byLesson);
-        if (!lessonIds.length) return;
-        var curr = AcademyCore.getCurriculum();
-        var changed = false;
-        curr.chapters.forEach(function (ch) {
-          ch.lessons.forEach(function (l) {
-            var v = byLesson[l.id];
-            if (!v) return;
-            var same = (l.videoType || 'none') === (v.videoType || 'none') &&
-              (l.videoUrl || '') === (v.videoUrl || '') &&
-              (l.videoDocId || '') === (v.videoDocId || '') &&
-              (l.videoKey || '') === (v.videoKey || '') &&
-              (Number(l.videoChunkCount) || 0) === (Number(v.videoChunkCount) || 0) &&
-              (l.videoUpdatedAt || '') === (v.updatedAt || '');
-            if (!same) {
-              l.videoType = v.videoType || 'none';
-              l.videoUrl = v.videoUrl || '';
-              l.videoPath = v.videoPath || '';
-              l.videoKey = v.videoKey || '';
-              l.videoDocId = v.videoDocId || '';
-              l.videoName = v.videoName || '';
-              l.videoSize = Number(v.videoSize) || 0;
-              l.videoMimeType = v.videoMimeType || '';
-              l.videoChunkCount = Number(v.videoChunkCount) || 0;
-              l.videoUpdatedAt = v.updatedAt || '';
-              changed = true;
-            }
-          });
-        });
-        if (changed) {
-          writeLS(LS.curriculum, curr);
-          emit('roverAcademySync', { collection: 'curriculum', source: 'videos' });
-        }
-      }, function (err) { console.warn('Academy videos sync note:', err && err.message); });
+      window.db.collection('academy_videos').onSnapshot(applyCloudVideosSnap, function (err) {
+        console.warn('Academy videos sync note:', err && err.message);
+      });
 
       // Settings doc
       window.db.collection('learning_content').doc('academy_settings').onSnapshot(function (d) {
@@ -1276,8 +1430,8 @@
   }
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { setTimeout(startSync, 120); });
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(startSync, 20); });
   } else {
-    setTimeout(startSync, 120);
+    setTimeout(startSync, 20);
   }
 })();
