@@ -98,8 +98,8 @@
           },
           {
             id: 'l1_3', title: 'The Marketplace',
-            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Inside the financial marketplace: asset classes, institutional vs. retail participants, trading sessions, Bid/Ask, spreads, and liquidity.',
+            duration: 12, videoType: 'url', videoUrl: '/videos/marketplace-apps-walkthrough.mp4', videoKey: '', videoName: 'The Marketplace — broker and platform walkthrough', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
+            summary: 'Explore tradable markets, verify and compare brokers, and practise with TradingView and MetaTrader demo tools.',
             notes: '<h3>3. Inside the financial marketplace</h3><p>The marketplace is the global network where assets are bought and sold every day.</p><ul><li><strong>Major Asset Classes:</strong> <em>Forex</em> (currency pairs like EURUSD), <em>Indices</em> (US30, NAS100), <em>Commodities</em> (Gold / XAUUSD, Oil), and <em>Crypto/Equities</em>.</li><li><strong>Key Participants:</strong> Central banks, commercial banks, institutional funds, corporations hedging risk, and retail traders.</li><li><strong>Trading Sessions (SAST / Global):</strong> Sydney, Tokyo (Asian), London, and New York. Peak liquidity and clean moves occur during the <strong>London Open</strong> and <strong>London–New York overlap</strong>.</li><li><strong>Core Quote Terms:</strong> <em>Bid</em> (price to sell), <em>Ask</em> (price to buy), <em>Spread</em> (Ask minus Bid), <em>Pip/Point</em> (unit of price change), and <em>Margin/Leverage</em>.</li></ul><p>Liquidity is the lifeblood of the marketplace: higher volume generally means tighter spreads and cleaner price movement.</p>',
             quiz: [
               { q: 'What is the "spread" on a trading quote?', options: ['Your weekly profit target', 'The difference between the Ask (buy) price and the Bid (sell) price', 'The broker\'s server location', 'The timeframe of a candle'], answer: 1, explain: 'Spread = Ask − Bid; it is the built-in transaction cost when opening a position.' },
