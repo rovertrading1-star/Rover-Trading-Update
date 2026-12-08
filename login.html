@@ -346,7 +346,7 @@
           </div>
 
           <div class="flyout-footer">
-            <a href="signup.html" class="btn btn-primary" style="font-size:12px;padding:6px 14px;border-radius:8px;text-decoration:none;width:100%;text-align:center;">
+            <a href="signup.html" class="btn-submit" style="font-size:12px;padding:8px 14px;border-radius:8px;text-decoration:none;width:100%;text-align:center;display:block;">
               Create Student Account ↗
             </a>
           </div>
@@ -478,6 +478,46 @@
       toast('success', 'Reset Sent', 'Password reset instructions have been dispatched to ' + em);
     }
 
+    // Restore remembered email if present
+    (function hydrateRememberedEmail() {
+      try {
+        const saved = localStorage.getItem('roverRememberedEmail');
+        const emailEl = document.getElementById('loginEmail');
+        const remEl = document.getElementById('rememberMe');
+        if (saved && emailEl && !emailEl.value) {
+          emailEl.value = saved;
+          if (remEl) remEl.checked = true;
+        }
+      } catch (e) {}
+    })();
+
+    function formatGoogleAuthError(err) {
+      const code = err && err.code ? String(err.code) : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || 'this domain';
+        return {
+          title: 'Google Domain Not Authorized',
+          msg: `Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, or sign in with your email & password above.`
+        };
+      }
+      if (code === 'auth/popup-blocked') {
+        return {
+          title: 'Popup Blocked',
+          msg: 'Please allow popups for this site and try again, or sign in with your email above.'
+        };
+      }
+      if (code === 'auth/network-request-failed') {
+        return {
+          title: 'Network Error',
+          msg: 'Could not reach Google Authentication. Check your connection or sign in with email above.'
+        };
+      }
+      return {
+        title: 'Google Sign-In',
+        msg: (err && err.message) || 'Could not complete Google Sign-In. Please try again.'
+      };
+    }
+
     async function signInWithGoogle() {
       const GoogleAuth = window.GoogleAuthProvider || (window.firebase && window.firebase.auth && window.firebase.auth.GoogleAuthProvider);
       if (typeof auth === 'undefined' || !GoogleAuth) {
@@ -491,50 +531,82 @@
         const fbUser = cred.user;
         const em = (fbUser.email || '').toLowerCase().trim();
 
-        // 1. Look up in Firestore cloud
+        // 1. Look up in Firestore cloud (with REST fallback), then full sync / local fallback
         let matched = null;
-        if (typeof db !== 'undefined' && db.collection) {
-          const snap = await db.collection('users').where('email', '==', em).get();
-          if (!snap.empty) {
-            matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
+        if (typeof db !== 'undefined' && db.collection && em) {
+          try {
+            const snap = await Promise.race([
+              db.collection('users').where('email', '==', em).limit(1).get(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            ]);
+            if (snap && !snap.empty) {
+              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
+            }
+          } catch (queryErr) {
+            console.warn('Google login cloud lookup note:', queryErr && queryErr.message);
           }
         }
 
-        // 2. If new user, create student record in Firestore cloud
+        if (!matched && window.RoverStore) {
+          try {
+            const synced = await Promise.race([
+              window.RoverStore.syncUsersFromFirestore(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+            ]);
+            matched = (synced || []).find(u => u.email && u.email.toLowerCase() === em) || null;
+          } catch (syncErr) {}
+          if (!matched) {
+            matched = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
+          }
+        }
+
+        // 2. If new user, create student record and await Firestore save before redirecting
         if (!matched) {
           const accNum = window.RoverStore.getNextAccountNumber();
-          const names = (fbUser.displayName || 'Google Student').split(' ');
+          const names = (fbUser.displayName || 'Google Student').trim().split(/\s+/);
           matched = {
             id: fbUser.uid,
             accountNumber: accNum,
-            firstName: names[0] || 'Student',
-            lastName: names.slice(1).join(' ') || '',
+            firstName: (names[0] || 'Student').slice(0, 60),
+            lastName: (names.slice(1).join(' ') || 'Member').slice(0, 60),
             email: em,
             cellNumber: fbUser.phoneNumber || '',
             password: 'google_authenticated',
             paymentStatus: 'unpaid',
+            enrolledCourse: 'Not Enrolled',
+            termsAccepted: true,
+            termsVersion: '1.0',
+            termsAcceptedAt: new Date().toISOString(),
             role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
+            _pendingCloudSync: true,
             createdAt: new Date().toISOString()
           };
-          await window.RoverStore.syncUserToFirestore(matched);
           const allUsers = window.RoverStore.getUsers();
-          const updatedUsers = [matched, ...allUsers.filter(u => u.email && u.email.toLowerCase() !== em)];
+          const updatedUsers = [matched, ...allUsers.filter(u => !u.email || u.email.toLowerCase() !== em)];
           window.RoverStore.saveUsers(updatedUsers);
+          window.RoverStore.setCurrentUser(matched);
+
+          await Promise.race([
+            window.RoverStore.syncUserToFirestore(matched),
+            new Promise(r => setTimeout(r, 5000))
+          ]);
           await Promise.race([
             window.RoverStore.sendSignupNotifications(matched),
-            new Promise(r => setTimeout(r, 3000))
+            new Promise(r => setTimeout(r, 2500))
           ]);
+        } else {
+          window.RoverStore.setCurrentUser(matched);
         }
 
-        window.RoverStore.setCurrentUser(matched);
         toast('success', 'Google Sign-In Successful', 'Welcome, ' + matched.firstName + '! Redirecting...');
         setTimeout(() => {
-          window.location.href = matched.role === 'admin' ? 'admin.html' : 'dashboard.html';
-        }, 500);
+          window.location.href = (matched.role === 'admin' || matched.email === 'admin@rovertrading.com' || matched.email === 'loatelethabo@gmail.com') ? 'admin.html' : 'dashboard.html';
+        }, 350);
       } catch (err) {
         console.warn('Google Auth popup notice:', err);
-        if (err.code !== 'auth/popup-closed-by-user') {
-          toast('warning', 'Google Sign-In', err.message || 'Pop-up window was closed.');
+        if (!err || (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request')) {
+          const formatted = formatGoogleAuthError(err);
+          toast('warning', formatted.title, formatted.msg, 6500);
         }
       }
     }
@@ -543,77 +615,91 @@
       e.preventDefault();
       const em = document.getElementById('loginEmail').value.trim().toLowerCase();
       const pw = document.getElementById('loginPw').value;
+      const remember = !!(document.getElementById('rememberMe') && document.getElementById('rememberMe').checked);
       const btn = document.getElementById('submitBtn');
 
       btn.disabled = true;
       btn.textContent = 'Authenticating...';
+      let redirecting = false;
 
-      // 1. Check Firestore Cloud first (with fast timeout) so deleted accounts or updated passwords take effect immediately
-      let matched = null;
-      if (typeof db !== 'undefined' && db.collection) {
-        try {
-          const queryPromise = db.collection('users').where('email', '==', em).get();
-          const snap = await Promise.race([
-            queryPromise,
-            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2000))
-          ]);
-          if (snap && !snap.empty) {
-            matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
-          } else if (snap && snap.empty) {
-            // Confirm via REST or remove stale local entry if deleted in cloud
-            const localUsers = window.RoverStore.getUsers().filter(u => !u.email || u.email.toLowerCase() !== em);
-            window.RoverStore.saveUsers(localUsers);
+      try {
+        // 1. Check Firestore Cloud first (with REST fallback in firebase.js)
+        let matched = null;
+        if (typeof db !== 'undefined' && db.collection && em) {
+          try {
+            const snap = await Promise.race([
+              db.collection('users').where('email', '==', em).limit(1).get(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            ]);
+            if (snap && !snap.empty) {
+              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
+            }
+          } catch (err) {
+            console.warn('Firestore cloud user search notice:', err && err.message);
           }
-        } catch (err) {
-          console.warn('Firestore cloud user search notice:', err.message);
+        }
+
+        // 2. Fallback to full cloud sync (which safely preserves SEED_USERS + pending local accounts)
+        if (!matched && window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
+          try {
+            const cloudUsers = await Promise.race([
+              window.RoverStore.syncUsersFromFirestore(),
+              new Promise(r => setTimeout(() => r(null), 3500))
+            ]);
+            if (Array.isArray(cloudUsers)) {
+              matched = cloudUsers.find(u => u.email && u.email.toLowerCase() === em) || null;
+            }
+          } catch (err) {}
+        }
+
+        // 3. Fallback to local cache / built-in SEED_USERS (never lost on empty cloud query)
+        if (!matched && window.RoverStore) {
+          const localUsers = window.RoverStore.getUsers();
+          matched = localUsers.find(u => u.email && u.email.toLowerCase() === em) || null;
+        }
+
+        if (!matched) {
+          toast('error', 'Login Failed', 'No account found with email ' + em + '. Please register first.');
+          return;
+        }
+
+        // 4. Validate Password (respects updated user passwords)
+        const correctPw = matched.password || 'password123';
+        if (correctPw === 'google_authenticated' && pw !== 'google_authenticated') {
+          toast('warning', 'Google Account', 'This account uses Google Sign-In. Click "Sign in with Google" below or set a password in Profile Settings.');
+          return;
+        }
+        if (pw !== correctPw) {
+          toast('error', 'Incorrect Password', 'The password entered does not match our records.');
+          return;
+        }
+
+        // 5. Successful login
+        try {
+          if (remember) localStorage.setItem('roverRememberedEmail', em);
+          else localStorage.removeItem('roverRememberedEmail');
+        } catch (err) {}
+
+        window.RoverStore.setCurrentUser(matched);
+        redirecting = true;
+        toast('success', 'Authenticated!', 'Welcome back, ' + matched.firstName + '! Redirecting...');
+
+        setTimeout(() => {
+          if (matched.role === 'admin' || matched.email === 'admin@rovertrading.com' || matched.email === 'loatelethabo@gmail.com') {
+            window.location.href = 'admin.html';
+          } else {
+            window.location.href = 'dashboard.html';
+          }
+        }, 300);
+      } catch (err) {
+        console.error('Login error:', err);
+        toast('error', 'Login Error', (err && err.message) || 'Could not complete sign in. Please retry.');
+      } finally {
+        if (!redirecting) {
+          btn.disabled = false;
+          btn.textContent = 'Sign In ↗';
         }
       }
-
-      // 2. Fallback to local cache if cloud query timed out or offline
-      if (!matched) {
-        const localUsers = window.RoverStore.getUsers();
-        matched = localUsers.find(u => u.email && u.email.toLowerCase() === em);
-      }
-
-      // 3. Fallback to full sync if still not found
-      if (!matched && window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
-        const cloudUsers = await window.RoverStore.syncUsersFromFirestore();
-        matched = cloudUsers.find(u => u.email && u.email.toLowerCase() === em);
-      }
-
-      if (!matched) {
-        btn.disabled = false;
-        btn.textContent = 'Sign In ↗';
-        toast('error', 'Login Failed', 'No account found with email ' + em + '. Please register first.');
-        return;
-      }
-
-      // 4. Validate Password (respects updated user passwords)
-      const correctPw = matched.password || 'password123';
-      if (correctPw === 'google_authenticated' && pw !== 'google_authenticated') {
-        btn.disabled = false;
-        btn.textContent = 'Sign In ↗';
-        toast('warning', 'Google Account', 'This account uses Google Sign-In. Click "Sign in with Google" below or set a password in Profile Settings.');
-        return;
-      }
-      if (pw !== correctPw) {
-        btn.disabled = false;
-        btn.textContent = 'Sign In ↗';
-        toast('error', 'Incorrect Password', 'The password entered does not match our records.');
-        return;
-      }
-
-      // 5. Successful login
-      window.RoverStore.setCurrentUser(matched);
-      toast('success', 'Authenticated!', 'Welcome back, ' + matched.firstName + '! Redirecting...');
-
-      setTimeout(() => {
-        if (matched.role === 'admin' || matched.email === 'admin@rovertrading.com' || matched.email === 'loatelethabo@gmail.com') {
-          window.location.href = 'admin.html';
-        } else {
-          window.location.href = 'dashboard.html';
-        }
-      }, 350);
     });
 
     // Top-Left Menu Controls

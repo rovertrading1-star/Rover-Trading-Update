@@ -1073,7 +1073,7 @@
             <h2><span>📋</span> Application History</h2>
             <p style="font-size:13px;color:var(--muted)">Track all your course applications and review statuses.</p>
           </div>
-          <button class="btn-action btn-outline" style="font-size:12px;padding:8px 14px;" onclick="renderApplications()">↻ Refresh History</button>
+          <button type="button" class="btn-action btn-outline" style="font-size:12px;padding:8px 14px;" onclick="refreshDashboardFromCloud(this)">↻ Refresh History</button>
         </div>
 
         <div style="overflow-x:auto;">
@@ -1157,6 +1157,12 @@
         <p style="font-size:13px;color:var(--muted)">Once you have paid from your banking app, enter your payment details below so our admin team can verify and accept your application.</p>
 
         <form id="popUploadForm" style="margin-top:20px;">
+          <div class="form-group">
+            <label for="popAppSelect">Select Course Application</label>
+            <select id="popAppSelect" class="form-control" required>
+              <option value="">Loading applications...</option>
+            </select>
+          </div>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;">
             <div class="form-group">
               <label for="popAmount">Amount Paid (ZAR)</label>
@@ -1697,7 +1703,7 @@
       if (btn) btn.classList.add('active');
 
       if (tabId === 'enquire') renderApplications();
-      if (tabId === 'payment') renderPaymentTab();
+      if (tabId === 'payment') renderPaymentTab(selectedPaymentAppId);
       if (tabId === 'profile') populateProfileForm();
       if (tabId === 'learners') {
         renderLearnersTab();
@@ -1808,61 +1814,41 @@
       }
     });
 
-    // Populate Current User & State
-    function initUser() {
-      currentUser = window.RoverStore ? window.RoverStore.getCurrentUser() : null;
-      if (!currentUser) {
-        // Fallback demo user
-        const all = window.RoverStore ? window.RoverStore.getUsers() : [];
-        currentUser = all[1] || { id: 'usr_student_1', firstName: 'Student', lastName: '', accountNumber: 'RT10001', paymentStatus: 'unpaid' };
-      }
-
+    function refreshDashboardUserUI() {
+      if (!currentUser) return;
       const fullName = `${currentUser.firstName} ${currentUser.lastName || ''}`.trim();
       const firstLetter = (currentUser.firstName || 'S')[0].toUpperCase();
       const accNum = currentUser.accountNumber || 'RT10001';
       const isAdmin = currentUser.role === 'admin' || currentUser.email === 'admin@rovertrading.com' || currentUser.email === 'loatelethabo@gmail.com';
 
-      document.getElementById('welcomeTitle').textContent = `Welcome, ${currentUser.firstName}`;
+      if (document.getElementById('welcomeTitle')) document.getElementById('welcomeTitle').textContent = `Welcome, ${currentUser.firstName}`;
       if (document.getElementById('avatarLetter')) document.getElementById('avatarLetter').textContent = firstLetter;
       if (document.getElementById('menuName')) document.getElementById('menuName').textContent = fullName;
       if (document.getElementById('menuEmail')) document.getElementById('menuEmail').textContent = currentUser.email || '';
       if (document.getElementById('navAccBadge')) document.getElementById('navAccBadge').textContent = accNum;
-      document.getElementById('headerAccNumber').textContent = accNum;
-      document.getElementById('payRefVal').textContent = accNum;
+      if (document.getElementById('headerAccNumber')) document.getElementById('headerAccNumber').textContent = accNum;
+      if (document.getElementById('payRefVal')) document.getElementById('payRefVal').textContent = accNum;
 
-      // Populate Top-Left Navigation Menu Bar
       const topRoleBadge = document.getElementById('topMenuRoleBadge');
       const flyoutRoleBadge = document.getElementById('flyoutRoleBadge');
       const flyoutUserName = document.getElementById('flyoutUserName');
       const flyoutAvatarLetter = document.getElementById('flyoutAvatarLetter');
       const flyoutAccNumber = document.getElementById('flyoutAccNumber');
       const topQuickAdmin = document.getElementById('topQuickAdminLink');
+      const adminLink = document.getElementById('adminLink');
 
       if (flyoutUserName) flyoutUserName.textContent = fullName;
       if (flyoutAvatarLetter) flyoutAvatarLetter.textContent = firstLetter;
       if (flyoutAccNumber) flyoutAccNumber.textContent = accNum;
 
-      const adminLink = document.getElementById('adminLink');
       if (isAdmin) {
-        if (topRoleBadge) {
-          topRoleBadge.textContent = 'Admin';
-          topRoleBadge.classList.add('admin-badge');
-        }
-        if (flyoutRoleBadge) {
-          flyoutRoleBadge.textContent = 'Admin';
-          flyoutRoleBadge.classList.add('admin-badge');
-        }
+        if (topRoleBadge) { topRoleBadge.textContent = 'Admin'; topRoleBadge.classList.add('admin-badge'); }
+        if (flyoutRoleBadge) { flyoutRoleBadge.textContent = 'Admin'; flyoutRoleBadge.classList.add('admin-badge'); }
         if (topQuickAdmin) topQuickAdmin.style.display = 'inline-flex';
         if (adminLink) adminLink.style.display = 'inline-flex';
       } else {
-        if (topRoleBadge) {
-          topRoleBadge.textContent = 'Student';
-          topRoleBadge.classList.remove('admin-badge');
-        }
-        if (flyoutRoleBadge) {
-          flyoutRoleBadge.textContent = 'Student';
-          flyoutRoleBadge.classList.remove('admin-badge');
-        }
+        if (topRoleBadge) { topRoleBadge.textContent = 'Student'; topRoleBadge.classList.remove('admin-badge'); }
+        if (flyoutRoleBadge) { flyoutRoleBadge.textContent = 'Student'; flyoutRoleBadge.classList.remove('admin-badge'); }
         if (topQuickAdmin) topQuickAdmin.style.display = 'none';
         if (adminLink) adminLink.style.display = 'none';
       }
@@ -1875,12 +1861,31 @@
       if (document.getElementById('appApplicantName')) document.getElementById('appApplicantName').value = fullName;
       if (document.getElementById('appApplicantEmail')) document.getElementById('appApplicantEmail').value = currentUser.email || '';
       if (document.getElementById('appApplicantPhone')) document.getElementById('appApplicantPhone').value = currentUser.cellNumber || '';
-
       if (document.getElementById('docWatermarkText')) document.getElementById('docWatermarkText').textContent = `ROVER TRADING • ${(currentUser.firstName || 'STUDENT').toUpperCase()} • ${accNum}`;
 
       populateProfileForm();
       updateStatusBadges();
       renderApplications();
+      const paymentTab = document.getElementById('tab-payment');
+      if (paymentTab && paymentTab.style.display === 'block') renderPaymentTab(selectedPaymentAppId);
+      const learnersTab = document.getElementById('tab-learners');
+      if (learnersTab && learnersTab.style.display === 'block') renderLearnersTab();
+      if (window.AcademyDashboard) {
+        if (document.getElementById('tab-journal')?.style.display === 'block') window.AcademyDashboard.renderJournal();
+        if (document.getElementById('tab-partner')?.style.display === 'block') window.AcademyDashboard.renderPartner();
+        window.AcademyDashboard.renderAcademyCard();
+      }
+    }
+
+    // Populate Current User & State
+    function initUser() {
+      currentUser = window.RoverStore ? window.RoverStore.getCurrentUser() : null;
+      if (!currentUser) {
+        const all = window.RoverStore ? window.RoverStore.getUsers() : [];
+        currentUser = all.find(u => u.id === 'usr_student_1') || all[1] || { id: 'usr_student_1', firstName: 'Student', lastName: 'Member', accountNumber: 'RT10001', paymentStatus: 'unpaid', role: 'student' };
+      }
+
+      refreshDashboardUserUI();
 
       // Deep Linking: Auto-activate tab from URL parameter if provided (e.g. ?tab=payment or ?tab=profile)
       const urlParams = new URLSearchParams(window.location.search);
@@ -1889,6 +1894,40 @@
         switchTab(tabParam);
       } else {
         switchTab('overview');
+      }
+
+      // Immediately hydrate fresh data from Firestore via REST-backed helper (critical for GitHub Pages)
+      if (window.RoverStore && window.RoverStore.syncDashboardDataFromFirestore && currentUser && currentUser.id) {
+        window.RoverStore.syncDashboardDataFromFirestore(currentUser).then((res) => {
+          if (res && res.user) {
+            currentUser = res.user;
+          }
+          if (res && res.changed) {
+            refreshDashboardUserUI();
+          }
+        }).catch(() => {});
+      }
+    }
+
+    async function refreshDashboardFromCloud(btn) {
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '↻ Syncing...';
+      }
+      try {
+        if (window.RoverStore && window.RoverStore.syncDashboardDataFromFirestore && currentUser && currentUser.id) {
+          const res = await window.RoverStore.syncDashboardDataFromFirestore(currentUser);
+          if (res && res.user) currentUser = res.user;
+        }
+        refreshDashboardUserUI();
+        toast('info', 'Refreshed', 'Latest application and enrollment status loaded.');
+      } catch (e) {
+        renderApplications();
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '↻ Refresh History';
+        }
       }
     }
 
@@ -2562,17 +2601,16 @@
       }
     }
 
-    // Real-Time Listeners for Student Dashboard (bounded, read-only)
+    // Real-Time Listeners for Student Dashboard (bounded, read-only, with REST fallbacks)
     if (typeof db !== 'undefined' && db.collection) {
       const cuInit = window.RoverStore && window.RoverStore.getCurrentUser();
-      const dashErr = (label) => (err) => console.warn(label + ' sync note:', err && err.message);
+      const dashErr = (label, fallbackFn) => (err) => {
+        console.warn(label + ' sync note:', err && err.message);
+        if (typeof fallbackFn === 'function') fallbackFn();
+      };
 
-      // Listen to Applications (scoped to current student when known)
-      const appsQ = (cuInit && cuInit.id)
-        ? db.collection('applications').where('userId', '==', cuInit.id).limit(50)
-        : db.collection('applications').limit(100);
-      appsQ.onSnapshot(snap => {
-        if (!snap.empty && currentUser) {
+      const handleAppsSnap = (snap) => {
+        if (snap && !snap.empty && currentUser) {
           const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           const allLocal = window.RoverStore.getApplications();
           const map = new Map(allLocal.map(a => [a.id, a]));
@@ -2600,11 +2638,20 @@
             toast('warning', 'Application Declined', 'Your proof of payment could not be verified. Please re-submit your POP.');
           }
         }
-      }, dashErr('Applications'));
+      };
+
+      // Listen to Applications (scoped to current student when known)
+      const appsQ = (cuInit && cuInit.id)
+        ? db.collection('applications').where('userId', '==', cuInit.id).limit(50)
+        : db.collection('applications').limit(100);
+      appsQ.onSnapshot(handleAppsSnap, dashErr('Applications', () => {
+        appsQ.get().then(handleAppsSnap).catch(() => {});
+      }));
 
       // Listen to User Profile / Payment Status updates from Admin (1-doc listener when signed in)
       if (cuInit && cuInit.id) {
-        db.collection('users').doc(cuInit.id).onSnapshot(d => {
+        const userRef = db.collection('users').doc(cuInit.id);
+        const handleUserDoc = (d) => {
           if (d && d.exists() && currentUser) {
             const freshUser = { id: d.id, ...d.data() };
             const prevStatus = currentUser.paymentStatus;
@@ -2615,13 +2662,19 @@
               renderLearnersTab();
             }
           }
-        }, dashErr('User profile'));
+        };
+        userRef.onSnapshot(handleUserDoc, dashErr('User profile', () => {
+          userRef.get().then(handleUserDoc).catch(() => {});
+        }));
       } else {
-        db.collection('users').limit(100).onSnapshot(snap => {
-          if (!snap.empty && currentUser) {
+        const usersQ = db.collection('users').limit(100);
+        const handleUsersSnap = (snap) => {
+          if (snap && !snap.empty && currentUser && window.RoverStore) {
             const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-            window.RoverStore.saveUsers(cloudUsers);
-            const freshUser = cloudUsers.find(u => u.id === currentUser.id || (u.email && currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase()));
+            const merged = window.RoverStore.mergeUsersPreservingSeeds
+              ? window.RoverStore.mergeUsersPreservingSeeds(cloudUsers)
+              : cloudUsers;
+            const freshUser = merged.find(u => u.id === currentUser.id || (u.email && currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase()));
             if (freshUser) {
               const prevStatus = currentUser.paymentStatus;
               currentUser = { ...currentUser, ...freshUser };
@@ -2632,12 +2685,16 @@
               }
             }
           }
-        }, dashErr('Users'));
+        };
+        usersQ.onSnapshot(handleUsersSnap, dashErr('Users', () => {
+          usersQ.get().then(handleUsersSnap).catch(() => {});
+        }));
       }
 
       // Listen to Progress Reports (1-doc listener when signed in)
       if (cuInit && cuInit.id) {
-        db.collection('progress_reports').doc(cuInit.id).onSnapshot(d => {
+        const progRef = db.collection('progress_reports').doc(cuInit.id);
+        const handleProgDoc = (d) => {
           if (d && d.exists() && currentUser) {
             const rep = { userId: d.id, ...d.data() };
             const reports = window.RoverStore.getProgressReports();
@@ -2649,32 +2706,48 @@
               renderLearnersTab();
             }
           }
-        }, dashErr('Progress report'));
+        };
+        progRef.onSnapshot(handleProgDoc, dashErr('Progress report', () => {
+          progRef.get().then(handleProgDoc).catch(() => {});
+        }));
       } else {
-        db.collection('progress_reports').limit(100).onSnapshot(snap => {
-          if (!snap.empty && currentUser) {
+        const progQ = db.collection('progress_reports').limit(100);
+        const handleProgSnap = (snap) => {
+          if (snap && !snap.empty && currentUser) {
             const reports = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
             window.RoverStore.saveProgressReports(reports);
             if (document.getElementById('tab-learners').style.display === 'block') {
               renderLearnersTab();
             }
           }
-        }, dashErr('Progress reports'));
+        };
+        progQ.onSnapshot(handleProgSnap, dashErr('Progress reports', () => {
+          progQ.get().then(handleProgSnap).catch(() => {});
+        }));
       }
 
       // Listen to Zoom Meetings (bounded)
-      db.collection('zoom_meetings').limit(50).onSnapshot(snap => {
-        if (!snap.empty) {
+      const zoomQ = db.collection('zoom_meetings').limit(50);
+      const handleZoomSnap = (snap) => {
+        if (snap && !snap.empty) {
           const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveZoomMeetingsFromCloud(list);
           if (document.getElementById('tab-learners').style.display === 'block') {
             renderLearnersTab();
           }
         }
-      }, dashErr('Zoom meetings'));
+      };
+      zoomQ.onSnapshot(handleZoomSnap, dashErr('Zoom meetings', () => {
+        if (window.RoverStore && window.RoverStore.syncZoomMeetingsFromFirestore) {
+          window.RoverStore.syncZoomMeetingsFromFirestore().then(() => {
+            if (document.getElementById('tab-learners').style.display === 'block') renderLearnersTab();
+          }).catch(() => {});
+        }
+      }));
 
       // Listen to Learning Content changes (single doc)
-      db.collection('learning_content').doc('master_curriculum').onSnapshot(d => {
+      const docRef = db.collection('learning_content').doc('master_curriculum');
+      const handleDocSnap = (d) => {
         if (d && d.exists()) {
           const data = window.RoverStore && window.RoverStore.normalizeLearningContent
             ? window.RoverStore.normalizeLearningContent(d.data()).doc
@@ -2684,7 +2757,10 @@
             renderLearningDoc();
           }
         }
-      }, dashErr('Learning content'));
+      };
+      docRef.onSnapshot(handleDocSnap, dashErr('Learning content', () => {
+        docRef.get().then(handleDocSnap).catch(() => {});
+      }));
     }
 
     function copyMainZoomUrl() {

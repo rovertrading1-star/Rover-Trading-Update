@@ -363,7 +363,11 @@
       if ($('tab-partner') && $('tab-partner').style.display === 'block') renderPartner();
       if ($('tab-learners') && $('tab-learners').style.display === 'block') renderAcademyCard();
     });
-    window.addEventListener('roverUsersUpdated', function () { renderAcademyCard(); });
+    window.addEventListener('roverUsersUpdated', function () {
+      renderAcademyCard();
+      if ($('tab-journal') && $('tab-journal').style.display === 'block') renderJournal();
+      if ($('tab-partner') && $('tab-partner').style.display === 'block') renderPartner();
+    });
     window.addEventListener('resize', function () {
       if ($('tab-journal') && $('tab-journal').style.display === 'block') {
         var u = pageUser();

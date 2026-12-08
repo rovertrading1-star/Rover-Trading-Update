@@ -653,46 +653,113 @@ export const RoverStore = {
     return 'RT' + String(maxNum + 1).padStart(5, '0');
   },
 
-  syncUsersFromFirestore: async function() {
+  getDeletedUserIds: function() {
     try {
-      const snap = await Promise.race([
+      const ids = JSON.parse(localStorage.getItem('roverDeletedUserIds'));
+      return Array.isArray(ids) ? ids : [];
+    } catch {
+      return [];
+    }
+  },
+
+  markUserDeleted: function(userId) {
+    if (!userId) return;
+    try {
+      const ids = this.getDeletedUserIds();
+      if (!ids.includes(userId)) {
+        ids.push(userId);
+        localStorage.setItem('roverDeletedUserIds', JSON.stringify(ids.slice(-200)));
+      }
+    } catch {}
+  },
+
+  mergeUsersPreservingSeeds: function(cloudUsers) {
+    const deletedSet = new Set(this.getDeletedUserIds());
+    const localUsers = this.getUsers();
+    const byId = new Map();
+    const emailToId = new Map();
+
+    const putUser = (u, preferExisting = false) => {
+      if (!u || !u.id || deletedSet.has(u.id)) return;
+      const em = u.email ? String(u.email).trim().toLowerCase() : '';
+      const existingByEmailId = em ? emailToId.get(em) : null;
+      if (existingByEmailId && existingByEmailId !== u.id) {
+        if (preferExisting) return;
+        byId.delete(existingByEmailId);
+      }
+      const prev = byId.get(u.id);
+      const merged = prev ? (preferExisting ? { ...u, ...prev } : { ...prev, ...u }) : { ...u };
+      byId.set(u.id, merged);
+      if (em) emailToId.set(em, u.id);
+    };
+
+    // 1. Always preserve built-in SEED_USERS (unless explicitly deleted) so Demo & seed logins always work
+    SEED_USERS.forEach(u => putUser(u, false));
+
+    // 2. Preserve local accounts that have not yet finished syncing to Firestore
+    localUsers.forEach(u => {
+      if (u && u._pendingCloudSync) {
+        putUser(u, false);
+      }
+    });
+
+    // 3. Overlay authoritative cloud users from Firestore
+    (cloudUsers || []).forEach(u => {
+      if (u && u.id) {
+        putUser({ ...u, _pendingCloudSync: false }, false);
+      }
+    });
+
+    const merged = Array.from(byId.values());
+    this.saveUsers(merged);
+
+    // Keep active roverCurrentUser updated if it appears in the merged list
+    try {
+      const cur = JSON.parse(localStorage.getItem('roverCurrentUser'));
+      if (cur) {
+        const curEm = cur.email ? String(cur.email).trim().toLowerCase() : '';
+        const fresh = merged.find(u => u.id === cur.id || (curEm && u.email && String(u.email).trim().toLowerCase() === curEm));
+        if (fresh) {
+          this.setCurrentUser({ ...cur, ...fresh });
+        }
+      }
+    } catch {}
+
+    return merged;
+  },
+
+  syncUsersFromFirestore: async function() {
+    let cloudUsers = null;
+    try {
+      const snap = await withTimeout(
         getDocs(query(collection(firestoreDb, 'users'), fsLimit(200))),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-      ]);
-      if (snap && !snap.empty) {
-        const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        this.saveUsers(cloudUsers);
-        return cloudUsers;
+        3000
+      );
+      if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+        throw new Error('firestore-offline-cache');
+      }
+      if (snap && snap.docs) {
+        cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
       }
     } catch (e) {
-      // Fallback: Direct HTTPS REST query for published web reliability
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?pageSize=200&key=${firebaseConfig.apiKey}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.documents && Array.isArray(json.documents)) {
-            const parsed = json.documents.map(docItem => {
-              const obj = { id: docItem.name.split('/').pop() };
-              for (const [k, v] of Object.entries(docItem.fields || {})) {
-                obj[k] = v.stringValue !== undefined ? v.stringValue :
-                         v.booleanValue !== undefined ? v.booleanValue :
-                         v.integerValue !== undefined ? Number(v.integerValue) : v;
-              }
-              return obj;
-            });
-            this.saveUsers(parsed);
-            return parsed;
+      if (!RoverQuota.isNonRetryable(e)) {
+        try {
+          const restSnap = await withTimeout(restGetCollection(['users'], 200), 4000);
+          if (restSnap && restSnap.docs) {
+            cloudUsers = restSnap.docs.map(d => ({ id: d.id, ...d.data() }));
           }
-        }
-      } catch (err) {}
+        } catch (err) {}
+      }
+    }
+    if (Array.isArray(cloudUsers)) {
+      return this.mergeUsersPreservingSeeds(cloudUsers);
     }
     return this.getUsers();
   },
 
   syncUserToFirestore: async function(u) {
-    if (!u || !u.id) return;
-    if (RoverQuota.isBlocked()) return;
+    if (!u || !u.id) return { ok: false, error: 'missing-user' };
+    if (RoverQuota.isBlocked()) return { ok: false, error: 'quota-exceeded' };
     const payload = {
       accountNumber: String(u.accountNumber || 'RT10001').slice(0, 16),
       firstName: String(u.firstName || 'Student').trim().slice(0, 60) || 'Student',
@@ -706,12 +773,30 @@ export const RoverStore = {
       createdAt: u.createdAt || new Date().toISOString(),
       updatedAt: u.updatedAt || new Date().toISOString()
     };
+    if (u.termsAccepted !== undefined) payload.termsAccepted = !!u.termsAccepted;
+    if (u.termsVersion) payload.termsVersion = String(u.termsVersion).slice(0, 20);
+    if (u.termsAcceptedAt) payload.termsAcceptedAt = String(u.termsAcceptedAt).slice(0, 40);
 
     try {
       await cloudSetDoc(['users', u.id], payload, true);
+      try {
+        const users = this.getUsers();
+        const idx = users.findIndex(x => x.id === u.id);
+        if (idx !== -1 && users[idx]._pendingCloudSync) {
+          users[idx] = { ...users[idx], _pendingCloudSync: false };
+          this.saveUsers(users);
+        }
+        const cur = this.getCurrentUser();
+        if (cur && cur.id === u.id && cur._pendingCloudSync) {
+          this.setCurrentUser({ ...cur, _pendingCloudSync: false });
+        }
+      } catch {}
       console.log("Firestore cloud: User saved successfully:", u.id);
+      return { ok: true };
     } catch (e) {
-      console.warn("Firestore user sync error:", e && (e.message || e));
+      const msg = (e && (e.message || e)) || 'sync-failed';
+      console.warn("Firestore user sync error:", msg);
+      return { ok: false, error: msg };
     }
   },
 
@@ -797,7 +882,8 @@ export const RoverStore = {
       throw new Error('The primary academy administrator account is protected and cannot be deleted.');
     }
 
-    // 1. Optimistic local removal of user
+    // 1. Optimistic local removal of user + remember deletion locally
+    this.markUserDeleted(userId);
     const remainingUsers = users.filter(u => u.id !== userId);
     this.saveUsers(remainingUsers);
 
@@ -1139,16 +1225,27 @@ export const RoverStore = {
 
     // Update current student user paymentStatus to 'under_review'
     const currentUser = this.getCurrentUser();
+    const cloudWrites = [
+      cloudSetDoc(['applications', appId], apps[idx], true, 2500)
+    ];
     if (currentUser && currentUser.id === apps[idx].userId) {
       currentUser.paymentStatus = 'under_review';
       currentUser.enrolledCourse = apps[idx].course;
       this.setCurrentUser(currentUser);
-      this.syncUserToFirestore(currentUser);
+      try {
+        const users = this.getUsers();
+        const uIdx = users.findIndex(u => u.id === currentUser.id);
+        if (uIdx !== -1) {
+          users[uIdx] = { ...users[uIdx], paymentStatus: 'under_review', enrolledCourse: apps[idx].course };
+          this.saveUsers(users);
+        }
+      } catch {}
+      cloudWrites.push(this.syncUserToFirestore(currentUser));
     }
 
-    // Reliable cloud write with quota guard
+    // Reliable cloud write with quota guard (awaits both app and user doc updates)
     try {
-      await cloudSetDoc(['applications', appId], apps[idx], true, 1500);
+      await Promise.allSettled(cloudWrites);
       console.log("Firestore cloud: POP submitted successfully", appId);
     } catch (e) {
       console.warn("Firestore POP submit warning:", e && (e.message || e));
@@ -1436,6 +1533,9 @@ export const RoverStore = {
         getDocs(query(collection(firestoreDb, 'zoom_meetings'), fsLimit(50))),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
       ]);
+      if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+        throw new Error('firestore-offline-cache');
+      }
       if (snap && !snap.empty) {
         const cloudZoom = snap.docs.map(d => ({ id: d.id, ...d.data() }));
         return this.saveZoomMeetingsFromCloud(cloudZoom);
@@ -1757,6 +1857,100 @@ export const RoverStore = {
     }
 
     return item;
+  },
+
+  // -----------------------------------------------------------
+  // STUDENT DASHBOARD CLOUD SYNC (REST-backed fallback for GitHub Pages)
+  // -----------------------------------------------------------
+  syncDashboardDataFromFirestore: async function(user) {
+    if (!user || !user.id || typeof window === 'undefined' || !window.db) {
+      return { user, changed: false };
+    }
+    let updatedUser = { ...user };
+    let changed = false;
+
+    const tasks = [
+      // 1. Fresh user profile & paymentStatus
+      (async () => {
+        try {
+          let snap = await window.db.collection('users').doc(user.id).get();
+          if ((!snap || !snap.exists()) && user.email) {
+            const byEm = await window.db.collection('users').where('email', '==', String(user.email).toLowerCase().trim()).limit(1).get();
+            if (byEm && !byEm.empty) snap = byEm.docs[0];
+          }
+          if (snap && snap.exists()) {
+            const fresh = { id: snap.id, ...snap.data() };
+            updatedUser = { ...updatedUser, ...fresh, _pendingCloudSync: false };
+            this.setCurrentUser(updatedUser);
+            const allUsers = this.getUsers();
+            const idx = allUsers.findIndex(u => u.id === fresh.id || (u.email && fresh.email && u.email.toLowerCase() === fresh.email.toLowerCase()));
+            if (idx !== -1) allUsers[idx] = { ...allUsers[idx], ...updatedUser };
+            else allUsers.unshift(updatedUser);
+            this.saveUsers(allUsers);
+            changed = true;
+          }
+        } catch (e) {}
+      })(),
+      // 2. Student applications
+      (async () => {
+        try {
+          const snap = await window.db.collection('applications').where('userId', '==', user.id).limit(50).get();
+          if (snap && !snap.empty) {
+            const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            const map = new Map(this.getApplications().map(a => [a.id, a]));
+            cloudApps.forEach(a => map.set(a.id, a));
+            this.saveApplications(Array.from(map.values()));
+            const accepted = cloudApps.find(a => a.status === 'accepted');
+            if (accepted && updatedUser.paymentStatus !== 'paid') {
+              updatedUser.paymentStatus = 'paid';
+              updatedUser.enrolledCourse = accepted.course;
+              this.setCurrentUser(updatedUser);
+            }
+            changed = true;
+          }
+        } catch (e) {}
+      })(),
+      // 3. Progress report
+      (async () => {
+        try {
+          const d = await window.db.collection('progress_reports').doc(user.id).get();
+          if (d && d.exists()) {
+            const rep = { userId: d.id, ...d.data() };
+            const reports = this.getProgressReports();
+            const idx = reports.findIndex(r => r.userId === d.id);
+            if (idx !== -1) reports[idx] = rep;
+            else reports.unshift(rep);
+            this.saveProgressReports(reports);
+            changed = true;
+          }
+        } catch (e) {}
+      })(),
+      // 4. Zoom meetings
+      (async () => {
+        try {
+          await this.syncZoomMeetingsFromFirestore();
+          changed = true;
+        } catch (e) {}
+      })(),
+      // 5. Learning content metadata
+      (async () => {
+        try {
+          const d = await window.db.collection('learning_content').doc('master_curriculum').get();
+          if (d && d.exists()) {
+            const normalized = this.normalizeLearningContent(d.data()).doc;
+            localStorage.setItem('roverLearningDoc', JSON.stringify(normalized));
+            changed = true;
+          }
+        } catch (e) {}
+      })()
+    ];
+
+    await Promise.race([
+      Promise.allSettled(tasks),
+      new Promise(r => setTimeout(r, 5000))
+    ]);
+
+    return { user: updatedUser, changed };
   }
 };
 
@@ -1970,7 +2164,11 @@ function makeDocRef(segments) {
   return {
     get: async () => {
       try {
-        return await withTimeout(getDoc(ref), 6000);
+        const snap = await withTimeout(getDoc(ref), 3500);
+        if (snap && !snap.exists() && snap.metadata && snap.metadata.fromCache) {
+          return await restGetDoc(segments);
+        }
+        return snap;
       } catch (sdkErr) {
         if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
         return await restGetDoc(segments);
@@ -1988,6 +2186,85 @@ function makeDocRef(segments) {
   };
 }
 
+async function restRunQuery(segments, field, op, val, cap = 200) {
+  const safeCap = Math.max(1, Math.min(200, Number(cap) || 200));
+  const collectionId = segments[segments.length - 1];
+  const parentPrefix = segments.length > 1 ? `/${makeDocPath(segments.slice(0, -1))}` : '';
+  const opMap = {
+    '==': 'EQUAL',
+    '!=': 'NOT_EQUAL',
+    '<': 'LESS_THAN',
+    '<=': 'LESS_THAN_OR_EQUAL',
+    '>': 'GREATER_THAN',
+    '>=': 'GREATER_THAN_OR_EQUAL',
+    'array-contains': 'ARRAY_CONTAINS',
+    'in': 'IN'
+  };
+  const firestoreOp = opMap[op];
+
+  if (firestoreOp) {
+    try {
+      const headers = await getRestAuthHeaders(true);
+      const res = await fetch(`${FIRESTORE_REST_BASE}${parentPrefix}:runQuery?key=${firebaseConfig.apiKey}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          structuredQuery: {
+            from: [{ collectionId }],
+            where: {
+              fieldFilter: {
+                field: { fieldPath: field },
+                op: firestoreOp,
+                value: toFirestoreValue(val)
+              }
+            },
+            limit: safeCap
+          }
+        })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const wrapped = (Array.isArray(json) ? json : [])
+          .filter(item => item && item.document && item.document.name)
+          .map(item => {
+            const docId = item.document.name.split('/').pop();
+            const docData = parseFirestoreDoc(item.document);
+            return { id: docId, exists: () => true, data: () => docData };
+          });
+        return {
+          empty: wrapped.length === 0,
+          size: wrapped.length,
+          docs: wrapped,
+          forEach: (cb) => wrapped.forEach(cb)
+        };
+      }
+    } catch (e) {}
+  }
+
+  // Secondary REST fallback: fetch collection page and filter locally
+  const fullSnap = await restGetCollection(segments, 200);
+  const filtered = fullSnap.docs.filter(d => {
+    const data = d.data() || {};
+    const fv = data[field];
+    if (op === '==') {
+      if (typeof fv === 'string' && typeof val === 'string' && field === 'email') {
+        return fv.toLowerCase().trim() === val.toLowerCase().trim();
+      }
+      return fv === val;
+    }
+    if (op === '!=') return fv !== val;
+    if (op === 'array-contains') return Array.isArray(fv) && fv.includes(val);
+    if (op === 'in') return Array.isArray(val) && val.includes(fv);
+    return false;
+  }).slice(0, safeCap);
+  return {
+    empty: filtered.length === 0,
+    size: filtered.length,
+    docs: filtered,
+    forEach: (cb) => filtered.forEach(cb)
+  };
+}
+
 function makeCollectionRef(segments) {
   const colRef = collection(firestoreDb, ...segments);
   const safeError = (err) => console.warn('Collection listener note:', err && err.message);
@@ -2000,7 +2277,11 @@ function makeCollectionRef(segments) {
     },
     get: async () => {
       try {
-        return await withTimeout(getDocs(query(colRef, fsLimit(200))), 6000);
+        const snap = await withTimeout(getDocs(query(colRef, fsLimit(200))), 4000);
+        if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+          return await restGetCollection(segments, 200);
+        }
+        return snap;
       } catch (sdkErr) {
         if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
         return await restGetCollection(segments, 200);
@@ -2009,11 +2290,34 @@ function makeCollectionRef(segments) {
     where: (field, op, val) => {
       const baseQ = query(colRef, where(field, op, val), fsLimit(200));
       return {
-        get: () => getDocs(baseQ),
+        get: async () => {
+          try {
+            const snap = await withTimeout(getDocs(baseQ), 3500);
+            if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+              return await restRunQuery(segments, field, op, val, 200);
+            }
+            return snap;
+          } catch (sdkErr) {
+            if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
+            return await restRunQuery(segments, field, op, val, 200);
+          }
+        },
         limit: (n) => {
-          const limQ = query(colRef, where(field, op, val), fsLimit(Math.max(1, Number(n) || 50)));
+          const cap = Math.max(1, Number(n) || 50);
+          const limQ = query(colRef, where(field, op, val), fsLimit(cap));
           return {
-            get: () => getDocs(limQ),
+            get: async () => {
+              try {
+                const snap = await withTimeout(getDocs(limQ), 3500);
+                if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+                  return await restRunQuery(segments, field, op, val, cap);
+                }
+                return snap;
+              } catch (sdkErr) {
+                if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
+                return await restRunQuery(segments, field, op, val, cap);
+              }
+            },
             onSnapshot: (onNext, onError) => onSnapshot(limQ, onNext, onError || safeError)
           };
         },
@@ -2026,7 +2330,11 @@ function makeCollectionRef(segments) {
       return {
         get: async () => {
           try {
-            return await withTimeout(getDocs(q), 6000);
+            const snap = await withTimeout(getDocs(q), 4000);
+            if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+              return await restGetCollection(segments, cap);
+            }
+            return snap;
           } catch (sdkErr) {
             if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
             return await restGetCollection(segments, cap);

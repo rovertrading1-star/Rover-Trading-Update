@@ -470,7 +470,7 @@
           </div>
 
           <div class="flyout-footer">
-            <a href="login.html" class="btn btn-outline" style="font-size:12px;padding:6px 14px;border-radius:8px;text-decoration:none;width:100%;text-align:center;">
+            <a href="login.html" class="btn-secondary" style="margin-top:0;font-size:12px;padding:8px 14px;border-radius:8px;text-decoration:none;width:100%;text-align:center;">
               Already enrolled? Sign In ↗
             </a>
           </div>
@@ -783,6 +783,33 @@
       lbl.style.color = score <= 1 ? '#ff7777' : score === 2 ? '#f59e0b' : '#a3e635';
     });
 
+    function formatGoogleAuthError(err) {
+      const code = err && err.code ? String(err.code) : '';
+      if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || 'this domain';
+        return {
+          title: 'Google Domain Not Authorized',
+          msg: `Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, or create your account using the email form above.`
+        };
+      }
+      if (code === 'auth/popup-blocked') {
+        return {
+          title: 'Popup Blocked',
+          msg: 'Please allow popups for this site and try again, or sign up with your email above.'
+        };
+      }
+      if (code === 'auth/network-request-failed') {
+        return {
+          title: 'Network Error',
+          msg: 'Could not reach Google Authentication. Check your connection or sign up with email above.'
+        };
+      }
+      return {
+        title: 'Google Sign-Up',
+        msg: (err && err.message) || 'Could not complete Google Sign-Up. Please try again.'
+      };
+    }
+
     async function signUpWithGoogle() {
       const GoogleAuth = window.GoogleAuthProvider || (window.firebase && window.firebase.auth && window.firebase.auth.GoogleAuthProvider);
       if (typeof auth === 'undefined' || !GoogleAuth) {
@@ -796,53 +823,82 @@
         const fbUser = cred.user;
         const em = (fbUser.email || '').toLowerCase().trim();
 
-        // 1. Look up in Firestore cloud
+        // 1. Look up in Firestore cloud (with timeout + REST fallback), then local/full sync fallback
         let matched = null;
-        if (typeof db !== 'undefined' && db.collection) {
-          const snap = await db.collection('users').where('email', '==', em).get();
-          if (!snap.empty) {
-            matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
+        if (typeof db !== 'undefined' && db.collection && em) {
+          try {
+            const snap = await Promise.race([
+              db.collection('users').where('email', '==', em).limit(1).get(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            ]);
+            if (snap && !snap.empty) {
+              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
+            }
+          } catch (queryErr) {
+            console.warn('Google signup cloud lookup note:', queryErr && queryErr.message);
           }
         }
 
-        // 2. If new user, create student record in Firestore cloud
+        if (!matched && window.RoverStore) {
+          try {
+            const synced = await Promise.race([
+              window.RoverStore.syncUsersFromFirestore(),
+              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
+            ]);
+            matched = (synced || []).find(u => u.email && u.email.toLowerCase() === em) || null;
+          } catch (syncErr) {}
+          if (!matched) {
+            matched = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
+          }
+        }
+
+        // 2. If new user, create student record and await Firestore save before redirecting
         if (!matched) {
           const accNum = window.RoverStore.getNextAccountNumber();
-          const names = (fbUser.displayName || 'Google Student').split(' ');
+          const names = (fbUser.displayName || 'Google Student').trim().split(/\s+/);
           matched = {
             id: fbUser.uid,
             accountNumber: accNum,
-            firstName: names[0] || 'Student',
-            lastName: names.slice(1).join(' ') || '',
+            firstName: (names[0] || 'Student').slice(0, 60),
+            lastName: (names.slice(1).join(' ') || 'Member').slice(0, 60),
             email: em,
             cellNumber: fbUser.phoneNumber || '',
             password: 'google_authenticated',
             paymentStatus: 'unpaid',
+            enrolledCourse: 'Not Enrolled',
             termsAccepted: true,
             termsVersion: '1.0',
             termsAcceptedAt: new Date().toISOString(),
             role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
+            _pendingCloudSync: true,
             createdAt: new Date().toISOString()
           };
-          await window.RoverStore.syncUserToFirestore(matched);
           const allUsers = window.RoverStore.getUsers();
-          const updatedUsers = [matched, ...allUsers.filter(u => u.email && u.email.toLowerCase() !== em)];
+          const updatedUsers = [matched, ...allUsers.filter(u => !u.email || u.email.toLowerCase() !== em)];
           window.RoverStore.saveUsers(updatedUsers);
+          window.RoverStore.setCurrentUser(matched);
+
+          await Promise.race([
+            window.RoverStore.syncUserToFirestore(matched),
+            new Promise(r => setTimeout(r, 5000))
+          ]);
           await Promise.race([
             window.RoverStore.sendSignupNotifications(matched),
-            new Promise(r => setTimeout(r, 3000))
+            new Promise(r => setTimeout(r, 2500))
           ]);
+        } else {
+          window.RoverStore.setCurrentUser(matched);
         }
 
-        window.RoverStore.setCurrentUser(matched);
         toast('success', 'Google Registration Successful', 'Welcome to Rover Trading, ' + matched.firstName + '! Redirecting...');
         setTimeout(() => {
           window.location.href = matched.role === 'admin' ? 'admin.html' : 'dashboard.html';
-        }, 500);
+        }, 350);
       } catch (err) {
         console.warn('Google Auth popup notice:', err);
-        if (err.code !== 'auth/popup-closed-by-user') {
-          toast('warning', 'Google Sign-Up', err.message || 'Pop-up window was closed.');
+        if (!err || (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request')) {
+          const formatted = formatGoogleAuthError(err);
+          toast('warning', formatted.title, formatted.msg, 6500);
         }
       }
     }
@@ -866,48 +922,98 @@
 
       btn.disabled = true;
       btn.textContent = 'Creating account...';
+      let redirecting = false;
 
-      // Generate unique account number and user ID
-      const accNum = window.RoverStore.getNextAccountNumber();
-      let uid = 'usr_' + Date.now();
+      try {
+        // 1. Sync users from Firestore first so account numbers don't collide and duplicate emails are caught
+        let existingUser = null;
+        if (window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
+          try {
+            const synced = await Promise.race([
+              window.RoverStore.syncUsersFromFirestore(),
+              new Promise(r => setTimeout(() => r(null), 2500))
+            ]);
+            if (Array.isArray(synced)) {
+              existingUser = synced.find(u => u.email && u.email.toLowerCase() === em) || null;
+            }
+          } catch {}
+        }
 
-      // 1. Prepare user object with credentials for cross-device authentication
-      const newUser = {
-        id: uid,
-        accountNumber: accNum,
-        firstName: fn,
-        lastName: ln,
-        email: em,
-        cellNumber: cl,
-        password: pw,
-        paymentStatus: 'unpaid',
-        termsAccepted: true,
-        termsVersion: '1.0',
-        termsAcceptedAt: new Date().toISOString(),
-        role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
-        createdAt: new Date().toISOString()
-      };
+        if (!existingUser && typeof db !== 'undefined' && db.collection) {
+          try {
+            const snap = await Promise.race([
+              db.collection('users').where('email', '==', em).limit(1).get(),
+              new Promise(r => setTimeout(() => r(null), 2500))
+            ]);
+            if (snap && !snap.empty) {
+              existingUser = { id: snap.docs[0].id, ...snap.docs[0].data() };
+            }
+          } catch {}
+        }
 
-      // 2. Instantly update local cache and session (instant 0ms response)
-      const users = window.RoverStore.getUsers();
-      const filtered = users.filter(u => u.email && u.email.toLowerCase() !== em);
-      filtered.unshift(newUser);
-      window.RoverStore.saveUsers(filtered);
-      window.RoverStore.setCurrentUser(newUser);
+        if (!existingUser && window.RoverStore) {
+          existingUser = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
+        }
 
-      // 3. Guaranteed background write to Firestore Cloud + send Welcome & Admin notification emails
-      window.RoverStore.syncUserToFirestore(newUser);
-      await Promise.race([
-        window.RoverStore.sendSignupNotifications(newUser),
-        new Promise(r => setTimeout(r, 3000))
-      ]);
+        if (existingUser) {
+          toast('warning', 'Account Already Exists', `An account for ${em} is already registered. Please sign in instead.`, 5000);
+          return;
+        }
 
-      toast('success', 'Account Created!', 'Welcome, ' + fn + '! Taking you to your dashboard...');
+        // 2. Generate unique account number and user ID after cloud sync
+        const accNum = window.RoverStore.getNextAccountNumber();
+        const uid = 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
-      // 4. Swift transition
-      setTimeout(() => {
-        window.location.href = 'dashboard.html';
-      }, 300);
+        const newUser = {
+          id: uid,
+          accountNumber: accNum,
+          firstName: fn,
+          lastName: ln,
+          email: em,
+          cellNumber: cl,
+          password: pw,
+          paymentStatus: 'unpaid',
+          enrolledCourse: 'Not Enrolled',
+          termsAccepted: true,
+          termsVersion: '1.0',
+          termsAcceptedAt: new Date().toISOString(),
+          role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
+          _pendingCloudSync: true,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+
+        // 3. Save locally and set session
+        const users = window.RoverStore.getUsers();
+        const filtered = users.filter(u => !u.email || u.email.toLowerCase() !== em);
+        filtered.unshift(newUser);
+        window.RoverStore.saveUsers(filtered);
+        window.RoverStore.setCurrentUser(newUser);
+
+        // 4. Await Firestore Cloud write BEFORE navigating away so GitHub Pages doesn't abort the request
+        await Promise.race([
+          window.RoverStore.syncUserToFirestore(newUser),
+          new Promise(r => setTimeout(r, 6000))
+        ]);
+        await Promise.race([
+          window.RoverStore.sendSignupNotifications(newUser),
+          new Promise(r => setTimeout(r, 2000))
+        ]);
+
+        redirecting = true;
+        toast('success', 'Account Created!', `Welcome, ${fn} (${accNum})! Taking you to your dashboard...`);
+        setTimeout(() => {
+          window.location.href = newUser.role === 'admin' ? 'admin.html' : 'dashboard.html';
+        }, 300);
+      } catch (err) {
+        console.error('Signup error:', err);
+        toast('error', 'Sign-Up Error', (err && err.message) || 'Could not create your account. Please try again.');
+      } finally {
+        if (!redirecting) {
+          btn.disabled = false;
+          btn.textContent = 'Create Account ↗';
+        }
+      }
     });
 
     // Terms Modal Controllers

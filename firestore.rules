@@ -39,7 +39,7 @@ service cloud.firestore {
              data.firstName is string && data.firstName.size() > 0 && data.firstName.size() <= 60 &&
              data.lastName is string && data.lastName.size() > 0 && data.lastName.size() <= 60 &&
              data.email is string && data.email.size() > 3 && data.email.size() <= 120 &&
-             (data.paymentStatus == 'paid' || data.paymentStatus == 'unpaid') &&
+             (data.paymentStatus == 'paid' || data.paymentStatus == 'unpaid' || data.paymentStatus == 'under_review') &&
              (data.role == 'student' || data.role == 'admin') &&
              (!('password' in data) || (data.password is string && data.password.size() <= 128)) &&
              (!('cellNumber' in data) || (data.cellNumber is string && data.cellNumber.size() <= 30));
