@@ -291,9 +291,9 @@
   }
 
   function resetCurriculum() {
-    if (!confirm('Reset the ENTIRE video curriculum to the default 4-chapter course (5 videos per chapter, 20 lessons total)? Uploaded video links, custom questions and tasks will be removed. Student progress is kept.')) return;
+    if (!confirm('Reset the ENTIRE video curriculum to the default 5-chapter course (5 videos per chapter, 25 lessons total)? Uploaded video links, custom questions and tasks will be removed. Student progress is kept.')) return;
     C.resetCurriculum().then(function () {
-      C.toast('success', 'Curriculum reset', 'The default 20-lesson course has been restored.');
+      C.toast('success', 'Curriculum reset', 'The default 25-lesson course has been restored.');
       closeEditor();
       renderCourseManager();
     });

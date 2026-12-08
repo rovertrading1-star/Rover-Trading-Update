@@ -916,8 +916,8 @@
           <button type="button" class="kpi-item" onclick="switchAdminTab('course')">
             <span class="kpi-label">Academy Videos Synced</span>
             <div class="kpi-row">
-              <span class="kpi-value" id="kpiUploadedVideos">0/20</span>
-              <span class="kpi-sub">4 chapters</span>
+              <span class="kpi-value" id="kpiUploadedVideos">0/25</span>
+              <span class="kpi-sub">5 chapters</span>
             </div>
           </button>
         </section>
@@ -1044,7 +1044,7 @@
             <div class="panel-header">
               <div>
                 <h2>Video Course Manager</h2>
-                <p class="panel-subtitle">Manage 4 chapters with 5 video lessons each. Uploaded videos, URLs, quizzes, and tasks sync to Firestore.</p>
+                <p class="panel-subtitle">Manage 5 chapters with 5 video lessons each. Uploaded videos, URLs, quizzes, and tasks sync to Firestore.</p>
               </div>
               <div class="toolbar">
                 <a href="academy.html" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Preview Student View ↗</a>
@@ -1455,6 +1455,9 @@
           </label>
           <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid var(--border);margin-bottom:0;cursor:pointer;">
             <input type="checkbox" id="chCheck4" style="accent-color:var(--green)"> Chapter 4 (Trading Plan)
+          </label>
+          <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#ffd700;background:var(--card-2);padding:9px 10px;border-radius:8px;border:1px solid rgba(255,215,0,0.35);margin-bottom:0;cursor:pointer;grid-column:span 2;">
+            <input type="checkbox" id="chCheck5" style="accent-color:var(--green)"> Chapter 5 (Gold XAUUSD Mastery)
           </label>
         </div>
       </div>
@@ -2227,6 +2230,7 @@
       document.getElementById('chCheck2').checked = completed.includes(2);
       document.getElementById('chCheck3').checked = completed.includes(3);
       document.getElementById('chCheck4').checked = completed.includes(4);
+      document.getElementById('chCheck5').checked = completed.includes(5);
 
       document.getElementById('progressModal').classList.add('open');
     }
@@ -2245,6 +2249,7 @@
       if (document.getElementById('chCheck2').checked) chCompleted.push(2);
       if (document.getElementById('chCheck3').checked) chCompleted.push(3);
       if (document.getElementById('chCheck4').checked) chCompleted.push(4);
+      if (document.getElementById('chCheck5').checked) chCompleted.push(5);
 
       const u = window.RoverStore.getUsers().find(x => x.id === userId);
 
@@ -2254,6 +2259,7 @@
         studentName: u ? `${u.firstName} ${u.lastName || ''}`.trim() : 'Student',
         overallProgress: pct,
         chaptersCompleted: chCompleted,
+        totalChapters: 5,
         instructorEvaluation: notes,
         lastUpdated: new Date().toISOString()
       });

@@ -6,7 +6,7 @@ Rover Trading is a modern, responsive trading academy web application. The live 
 
 A full video learning course built into the student portal, for **paid-up students only**:
 
-- **Video lessons** — `academy.html`: 4 chapters × 5 lessons (20 videos total) aligned with the Master Curriculum handbook. Admin uploads lesson videos (MP4/WebM) in **Admin Center → Video Course Manager**; uploaded videos and URLs sync directly to Cloud Firestore (`academy_videos` + `learning_content/academy_curriculum`) for cross-device playback by paid students, with IndexedDB caching. YouTube links and direct video URLs are also supported per lesson.
+- **Video lessons** — `academy.html`: 5 chapters × 5 lessons (25 videos total) aligned with the Master Curriculum handbook, including Chapter 5 on Gold (XAUUSD) Single-Market Mastery. Admin uploads lesson videos (MP4/WebM) in **Admin Center → Video Course Manager**; uploaded videos and URLs sync directly to Cloud Firestore (`academy_videos` + `learning_content/academy_curriculum`) for cross-device playback by paid students, with IndexedDB caching. YouTube links and direct video URLs are also supported per lesson.
 - **Progress tracking** — a lesson completes when the video is watched (≥85% auto-tracked, or marked manually) **and** the quiz is passed (≥60%). Per-chapter and overall percentages appear in the academy, the student dashboard, and the admin progress overview.
 - **Quizzes** — 3 auto-marked questions per lesson with explanations, best-score tracking and unlimited retakes. Fully editable in the admin quiz editor.
 - **Practical tasks** — every lesson has a chart-markup/written exercise. Students submit text + screenshot (auto-compressed); the instructor approves or requests revision with feedback in **Admin Center → Tasks & Journal Review**.
@@ -26,7 +26,7 @@ A full video learning course built into the student portal, for **paid-up studen
 - **Interactive Landing Page**:
   - **Hero Section**: Educational candlestick price action lab with interactive HTML5 canvas simulation.
   - **About Section**: Core educational philosophy (Market understanding, Practice, Discipline).
-  - **Structured Curriculum**: Three progressive learning chapters (Foundations, Advanced Analysis, Psychology & Plans).
+  - **Structured Curriculum**: Five progressive learning chapters (Foundations, Market Structure & Analysis, Psychology & Risk, Strategy & Live Practice, and Gold XAUUSD Single-Market Mastery).
   - **Book Edition Modal**: Preview "Read the Market like a Rover" book edition by Lethabo Loate.
   - **Course Investment / Pricing**: Standard (R350), Advanced (R250), Premium (R800), and Signals (Coming Soon).
   - **Weekly Timetable**: Scheduled group sessions, Sunday pre-class briefings, and live practice weeks.

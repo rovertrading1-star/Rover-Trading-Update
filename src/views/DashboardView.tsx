@@ -301,6 +301,52 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               </div>
             )}
           </div>
+
+          {/* Chapter 4 Card */}
+          <div className="bg-[#101917] border border-[#27342e] rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <span className="text-[10px] font-mono font-bold text-[#a3e635] uppercase">
+                Chapter 04
+              </span>
+              <h4 className="text-base font-bold text-white mt-1 mb-2">Execution &amp; Playbook</h4>
+              <p className="text-xs text-[#94a69a] mb-4">
+                5-step execution checklist, backtesting playbooks, and demo-to-funded consistency.
+              </p>
+            </div>
+            {isPaid ? (
+              <div className="pt-4 border-t border-[#1e2b25] flex items-center justify-between text-xs">
+                <span className="text-[#a3e635] font-bold">Unlocked</span>
+                <span className="text-white hover:underline cursor-pointer">View Materials ↗</span>
+              </div>
+            ) : (
+              <div className="pt-4 border-t border-[#1e2b25] text-xs text-amber-400 font-semibold flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5" /> Locked until payment
+              </div>
+            )}
+          </div>
+
+          {/* Chapter 5 Card */}
+          <div className="bg-gradient-to-br from-amber-500/10 via-[#101917] to-[#101917] border border-amber-400/40 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+              <span className="text-[10px] font-mono font-bold text-amber-400 uppercase">
+                Chapter 05 · Single Market
+              </span>
+              <h4 className="text-base font-bold text-white mt-1 mb-2">Gold (XAUUSD) Mastery</h4>
+              <p className="text-xs text-[#94a69a] mb-4">
+                Gold structure, strengths, risks, why people love and fear it, and how anyone can master it.
+              </p>
+            </div>
+            {isPaid ? (
+              <div className="pt-4 border-t border-[#1e2b25] flex items-center justify-between text-xs">
+                <span className="text-amber-400 font-bold">Unlocked</span>
+                <span className="text-white hover:underline cursor-pointer">View Materials ↗</span>
+              </div>
+            ) : (
+              <div className="pt-4 border-t border-[#1e2b25] text-xs text-amber-400 font-semibold flex items-center gap-1.5">
+                <ShieldAlert className="w-3.5 h-3.5" /> Locked until payment
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

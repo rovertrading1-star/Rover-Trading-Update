@@ -351,6 +351,42 @@ const DEFAULT_LEARNING_DOCUMENT = {
   <li><strong>Trading Journal:</strong> Log every entry reason, emotion, screenshot, and exit outcome. Review weekly on Saturdays.</li>
 </ul>
       `
+    },
+    {
+      number: 5,
+      title: "Gold (XAUUSD) Mastery — Single-Market Blueprint",
+      summary: "Dedicated focus on Gold (XAUUSD): market structure, strengths, risks, why people love it, why people fear it, and how anyone can master it.",
+      content: `
+<h3>5.1 Gold (XAUUSD) Market Structure &amp; Behaviour</h3>
+<p>Gold is a unique commodity-currency instrument priced per troy ounce in US Dollars. Rather than jumping across dozens of pairs, mastering Gold starts with understanding how it moves every day:</p>
+<ul>
+  <li><strong>Session Rhythm:</strong> Asia often builds a consolidation range; the <strong>London Open</strong> raids one side of that range for liquidity; and the <strong>New York Open</strong> delivers the primary directional expansion alongside US data.</li>
+  <li><strong>Psychological Handles:</strong> Round levels ending in <strong>.00, .25, .50, and .75</strong> (such as 2650 or 2700) attract heavy institutional orders and retail stop clusters.</li>
+  <li><strong>Macro Sensitivity:</strong> Gold reacts closely to the US Dollar Index (DXY), real Treasury yields, inflation releases (CPI/PCE), NFP, and safe-haven capital flows.</li>
+</ul>
+
+<h3>5.2 Strengths &amp; Why People Love Gold</h3>
+<ul>
+  <li><strong>Deep Liquidity &amp; Crisp Reactions:</strong> XAUUSD respects higher-timeframe Order Blocks, Fair Value Gaps, and liquidity sweeps cleanly once direction aligns.</li>
+  <li><strong>Generous Daily Range:</strong> Gold routinely travels $20 to $50+ per day, allowing disciplined traders to capture 1:2.5 to 1:3+ R:R moves within a single session.</li>
+  <li><strong>Single-Market Focus:</strong> Specializing on Gold eliminates chart-hopping and accelerates pattern recognition.</li>
+</ul>
+
+<h3>5.3 Risks &amp; Why People Fear Gold</h3>
+<ul>
+  <li><strong>Aggressive Volatility &amp; Stop-Hunts:</strong> High-impact US news and session opens can produce sudden $15–$35 liquidity spikes in minutes.</li>
+  <li><strong>Lot-Size Mismatch Trap:</strong> Copying standard Forex lot sizes onto Gold over-leverages accounts rapidly when wider structural stops are needed.</li>
+  <li><strong>Spread Expansion &amp; Tilt:</strong> Spreads widen during news spikes, and chasing rapid candles leads to panic exits and revenge trading.</li>
+</ul>
+
+<h3>5.4 How Anyone Can Master Gold (XAUUSD)</h3>
+<ol>
+  <li><strong>Commit to One Session:</strong> Trade only a fixed 2–3 hour window (London Open or New York Open).</li>
+  <li><strong>Calibrate Lot Size Mathematically:</strong> Measure your stop in dollars ($ movement) and never exceed <strong>0.5%–1% risk</strong> per position.</li>
+  <li><strong>Follow the 5-Step Checklist:</strong> Daily/4H bias + DXY alignment → liquidity sweep → 15M/5M CHoCH → unmitigated OB/FVG → structural SL and opposing liquidity TP.</li>
+  <li><strong>Build a 50-Trade Gold Playbook:</strong> Log every setup in your weekly Trading Journal, honour the 2-stop daily circuit breaker, and refine through consistent review.</li>
+</ol>
+      `
     }
   ]
 };
@@ -363,11 +399,11 @@ const SEED_PROGRESS = [
     studentName: "Tshiamo Lesego",
     overallProgress: 75,
     chaptersCompleted: [1, 2, 3],
-    totalChapters: 4,
+    totalChapters: 5,
     currentChapter: 4,
     attendanceCount: 8,
     tradingPlanSubmitted: true,
-    instructorEvaluation: "Exceptional discipline on risk management. Ready for Chapter 4 live execution.",
+    instructorEvaluation: "Exceptional discipline on risk management. Ready for Chapter 4 live execution and Chapter 5 Gold mastery.",
     lastUpdated: new Date().toISOString()
   },
   {
@@ -376,7 +412,7 @@ const SEED_PROGRESS = [
     studentName: "Naledi Khumalo",
     overallProgress: 25,
     chaptersCompleted: [1],
-    totalChapters: 4,
+    totalChapters: 5,
     currentChapter: 2,
     attendanceCount: 2,
     tradingPlanSubmitted: false,
@@ -389,7 +425,7 @@ const SEED_PROGRESS = [
     studentName: "Sipho Dlamini",
     overallProgress: 50,
     chaptersCompleted: [1, 2],
-    totalChapters: 4,
+    totalChapters: 5,
     currentChapter: 3,
     attendanceCount: 6,
     tradingPlanSubmitted: true,
@@ -1152,7 +1188,7 @@ export const RoverStore = {
             studentName: `${allUsers[userIdx].firstName} ${allUsers[userIdx].lastName || ''}`.trim(),
             overallProgress: 10,
             chaptersCompleted: [],
-            totalChapters: 4,
+            totalChapters: 5,
             currentChapter: 1,
             attendanceCount: 0,
             tradingPlanSubmitted: false,
@@ -1182,9 +1218,33 @@ export const RoverStore = {
   // -----------------------------------------------------------
   // LEARNING CONTENT & PDF CURRICULUM (Cloud Synced)
   // -----------------------------------------------------------
+  normalizeLearningContent: function(docData) {
+    if (!docData || typeof docData !== 'object') {
+      return { doc: DEFAULT_LEARNING_DOCUMENT, upgraded: true };
+    }
+    const copy = { ...docData };
+    let upgraded = false;
+    if (!Array.isArray(copy.chapters) || copy.chapters.length === 0) {
+      copy.chapters = JSON.parse(JSON.stringify(DEFAULT_LEARNING_DOCUMENT.chapters));
+      upgraded = true;
+    } else {
+      const ch5Def = DEFAULT_LEARNING_DOCUMENT.chapters.find(c => c.number === 5);
+      if (ch5Def && !copy.chapters.some(c => Number(c && c.number) === 5)) {
+        copy.chapters = [...copy.chapters, JSON.parse(JSON.stringify(ch5Def))];
+        upgraded = true;
+      }
+    }
+    return { doc: copy, upgraded };
+  },
+
   getLearningContent: function() {
     try {
-      const docData = JSON.parse(localStorage.getItem('roverLearningDoc')) || DEFAULT_LEARNING_DOCUMENT;
+      const raw = JSON.parse(localStorage.getItem('roverLearningDoc'));
+      const res = this.normalizeLearningContent(raw || DEFAULT_LEARNING_DOCUMENT);
+      const docData = res.doc;
+      if (res.upgraded) {
+        try { localStorage.setItem('roverLearningDoc', JSON.stringify(docData)); } catch {}
+      }
       if (docData.docType === 'pdf' && !docData.pdfDataUrl && window._cachedLearningPdfUrl) {
         docData.pdfDataUrl = window._cachedLearningPdfUrl;
       }
@@ -1608,7 +1668,7 @@ export const RoverStore = {
         studentName: u ? `${u.firstName} ${u.lastName || ''}`.trim() : 'Student',
         overallProgress: 10,
         chaptersCompleted: [],
-        totalChapters: 4,
+        totalChapters: 5,
         currentChapter: 1,
         attendanceCount: 0,
         tradingPlanSubmitted: false,
@@ -1897,10 +1957,14 @@ setTimeout(() => {
     // 4. Learning Content sync
     onSnapshot(doc(firestoreDb, 'learning_content', 'master_curriculum'), (d) => {
       if (d && d.exists()) {
-        const data = d.data();
+        const res = RoverStore.normalizeLearningContent(d.data());
         try {
-          localStorage.setItem('roverLearningDoc', JSON.stringify(data));
+          localStorage.setItem('roverLearningDoc', JSON.stringify(res.doc));
         } catch (e) {}
+        if (res.upgraded) {
+          res.doc.lastUpdated = new Date().toISOString();
+          setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), res.doc).catch(() => {});
+        }
       } else {
         setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), DEFAULT_LEARNING_DOCUMENT).catch(() => {});
       }

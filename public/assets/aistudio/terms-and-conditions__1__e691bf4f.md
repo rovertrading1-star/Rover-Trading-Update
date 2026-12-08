@@ -34,7 +34,7 @@
 
 2.1.5 "**Content**" means all educational material made available by Rover Trading, in any format, including the Curriculum, chapters, notes, summaries, written material, slide decks, charts, examples, templates, checklists, the Book, recordings, and any audio-visual material;
 
-2.1.6 "**Curriculum**" means the three-chapter programme presented by Rover Trading, namely Chapter 01 (Financial Market Foundations and Candlestick Anatomy), Chapter 02 (Institutional Market Structure and Liquidity Framework) and Chapter 03 (Risk Management and Capital Preservation Rules), together with the trading-plan and trading-psychology components;
+2.1.6 "**Curriculum**" means the five-chapter programme presented by Rover Trading, namely Chapter 01 (Market Foundations), Chapter 02 (Supply, Demand & Institutional Liquidity), Chapter 03 (Risk Management and Capital Preservation Rules), Chapter 04 (The Rover Trading Plan & Market Psychology), and Chapter 05 (Gold / XAUUSD Mastery — Single-Market Blueprint);
 
 2.1.7 "**Live Session**" means a scheduled interactive class, briefing or workshop presented by an instructor over Zoom or a comparable platform;
 
@@ -128,9 +128,9 @@
 
 7.1 We currently offer the following options, as further described in Annexure A:
 
-7.1.1 **Standard** – a three-week educational programme providing access to all three chapters, trading plan development, trading psychology education, and online Zoom classes, at a Fee of R350; and
+7.1.1 **Standard** – a three-week educational programme providing access to Chapters 1–3, trading plan development, trading psychology education, and online Zoom classes, at a Fee of R350; and
 
-7.1.2 **Premium** – a six-week complete training programme providing access to all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, and community mentorship, at a Fee of R800.
+7.1.2 **Premium** – a six-week complete training programme providing access to all five chapters (including Chapter 05 Gold / XAUUSD Mastery), trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, and community mentorship, at a Fee of R800.
 
 7.2 Fees are stated in South African Rand and include value-added tax only where we expressly state that we are a registered VAT vendor. Where VAT is not expressly included, Fees exclude VAT.
 
@@ -498,17 +498,19 @@
 
 | Item | Description | Fee |
 | --- | --- | --- |
-| Standard Programme | Three-week educational programme: all three chapters, trading plan development, trading psychology education, online Zoom classes | R350 |
-| Premium Programme | Six-week complete training: all three chapters, trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, community mentorship | R800 |
+| Standard Programme | Three-week educational programme: Chapters 1–3, trading plan development, trading psychology education, online Zoom classes | R350 |
+| Premium Programme | Six-week complete training: all five chapters (including Chapter 05 Gold / XAUUSD Mastery), trading plan development, trading psychology education, online Zoom classes, live interactive group lessons, weekly market analysis, practical live learning, community mentorship | R800 |
 | Repeat chapter | Restarting a chapter already presented, per chapter | R100 or R250, being the fee applicable to the chapter concerned |
 | Make-up lesson | Attending a missed Live Session with a subsequent group, per session | R150 |
 | Book — *Read the Market like a Rover* | Printed or digital edition, where available | As quoted at the time of order |
 
-**Programme structure:** three chapters, presented in the following order:
+**Programme structure:** five chapters, presented in the following order:
 
-1. Chapter 01 — Financial Market Foundations and Candlestick Anatomy
-2. Chapter 02 — Institutional Market Structure and Liquidity Framework
+1. Chapter 01 — Market Foundations (History, Modern Trading, Marketplace, Analysis & Execution)
+2. Chapter 02 — Supply, Demand & Institutional Liquidity Framework
 3. Chapter 03 — Risk Management and Capital Preservation Rules
+4. Chapter 04 — The Rover Trading Plan & Market Psychology
+5. Chapter 05 — Gold (XAUUSD) Mastery — Single-Market Blueprint
 
 **Published timetable (South African Standard Time):**
 
@@ -524,6 +526,8 @@
 | Chapter 03 | Tuesday | 18:00 – 19:00 |
 | Chapter 03 | Wednesday | 19:00 – 20:00 |
 | Chapter 03 | Sunday | 19:00 – 19:40 |
+| Chapter 04 | Friday | 18:00 – 19:00 |
+| Chapter 05 (Gold XAUUSD) | Saturday | 10:00 – 11:30 |
 
 The timetable may be amended in accordance with clauses 11.10 and 11.11.
 

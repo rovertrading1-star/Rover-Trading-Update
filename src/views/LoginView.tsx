@@ -106,7 +106,7 @@ export const LoginView: React.FC<LoginViewProps> = ({
                 <div className="w-8 h-8 rounded-lg bg-[#173d28] text-[#a3e635] flex items-center justify-center flex-shrink-0">
                   <BookOpen className="w-4 h-4" />
                 </div>
-                <span>Follow your structured 3-chapter curriculum</span>
+                <span>Follow your structured 5-chapter curriculum</span>
               </div>
               <div className="flex items-center gap-3.5 text-xs text-[#94a69a]">
                 <div className="w-8 h-8 rounded-lg bg-[#173d28] text-[#a3e635] flex items-center justify-center flex-shrink-0">

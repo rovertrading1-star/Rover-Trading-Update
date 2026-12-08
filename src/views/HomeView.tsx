@@ -140,7 +140,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               {/* Metrics */}
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-[#1e2b25] max-w-md">
                 <div>
-                  <div className="text-3xl font-extrabold text-white">03</div>
+                  <div className="text-3xl font-extrabold text-white">05</div>
                   <div className="text-xs text-[#94a69a]">Learning chapters</div>
                 </div>
                 <div>
@@ -226,11 +226,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
               Your Learning Roadmap
             </p>
             <h2 className="text-3xl sm:text-4xl font-extrabold text-white">
-              Three chapters. <span className="text-[#a3e635]">One structured journey.</span>
+              Five chapters. <span className="text-[#a3e635]">One structured journey.</span>
             </h2>
             <p className="text-sm sm:text-base text-[#94a69a]">
-              Each chapter introduces a progressive tier of trading expertise, cemented with a live
-              practical immersion week.
+              Each chapter introduces a progressive tier of trading expertise—from market foundations to single-market Gold (XAUUSD) mastery.
             </p>
           </div>
 
@@ -348,6 +347,72 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 DEVELOPING INDEPENDENCE →
               </div>
             </div>
+
+            {/* Chapter 4 */}
+            <div className="bg-[#101917] border border-[#27342e] rounded-2xl p-7 flex flex-col justify-between hover:border-[#a3e635]/60 transition-all">
+              <div>
+                <span className="text-xs font-mono font-bold text-[#a3e635] tracking-wider uppercase block mb-2">
+                  CHAPTER 04
+                </span>
+                <h3 className="text-2xl font-bold text-white mb-2">Execution &amp; Playbook</h3>
+                <p className="text-xs text-[#94a69a] mb-5">
+                  Turn rules into repeatable live execution with backtesting and weekly demo journaling.
+                </p>
+                <ul className="space-y-2.5 text-sm text-[#f6faf7] border-t border-[#1e2b25] pt-4">
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-[#a3e635]">✓</span> 5-step pre-execution checklist
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-[#a3e635]">✓</span> Pre-market &amp; post-market routine
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-[#a3e635]">✓</span> Eliminating FOMO &amp; revenge trading
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-[#a3e635]">✓</span> 50-trade backtest playbook
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-[#a3e635]">✓</span> Demo to funded readiness benchmarks
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-8 pt-4 border-t border-[#1e2b25] text-xs font-extrabold tracking-wider text-[#a3e635]">
+                SYSTEMATIC EXECUTION →
+              </div>
+            </div>
+
+            {/* Chapter 5 */}
+            <div className="bg-gradient-to-br from-amber-500/10 via-[#101917] to-[#101917] border border-amber-400/40 rounded-2xl p-7 flex flex-col justify-between hover:border-amber-400/80 transition-all">
+              <div>
+                <span className="text-xs font-mono font-bold text-amber-400 tracking-wider uppercase block mb-2">
+                  CHAPTER 05 · SINGLE-MARKET SPECIALIZATION
+                </span>
+                <h3 className="text-2xl font-bold text-white mb-2">Gold (XAUUSD) Mastery</h3>
+                <p className="text-xs text-[#94a69a] mb-5">
+                  A dedicated blueprint for Gold (XAUUSD) as a single market: structure, strengths, risks, why people love/fear it, and mastery.
+                </p>
+                <ul className="space-y-2.5 text-sm text-[#f6faf7] border-t border-[#1e2b25] pt-4">
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400">✓</span> Gold (XAUUSD) structure, sessions &amp; liquidity
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400">✓</span> Strengths &amp; why traders love Gold
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400">✓</span> Risks &amp; why traders fear Gold
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400">✓</span> XAUUSD risk calibration &amp; emotional control
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="text-amber-400">✓</span> How anyone can master Gold step by step
+                  </li>
+                </ul>
+              </div>
+              <div className="mt-8 pt-4 border-t border-[#1e2b25] text-xs font-extrabold tracking-wider text-amber-400">
+                GOLD SINGLE-MARKET MASTERY →
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -435,7 +500,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <p className="text-xs text-[#94a69a] mb-5">Three-week educational program.</p>
                 <ul className="space-y-2 text-xs text-[#f6faf7] border-t border-[#1e2b25] pt-4">
-                  <li className="flex items-center gap-2">✓ Access to all three chapters</li>
+                  <li className="flex items-center gap-2">✓ Access to first 3 chapters</li>
                   <li className="flex items-center gap-2">✓ Trading plan development</li>
                   <li className="flex items-center gap-2">✓ Trading psychology education</li>
                   <li className="flex items-center gap-2">✓ Online Zoom Classes</li>
@@ -498,7 +563,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </div>
                 <p className="text-xs text-[#94a69a] mb-5">Six-week complete educational program.</p>
                 <ul className="space-y-2 text-xs text-[#f6faf7] border-t border-[#1e2b25] pt-4">
-                  <li className="flex items-center gap-2">✓ Access to all three chapters</li>
+                  <li className="flex items-center gap-2">✓ Access to all 5 chapters (incl. Gold XAUUSD)</li>
                   <li className="flex items-center gap-2">✓ Trading plan development</li>
                   <li className="flex items-center gap-2">✓ Live interactive group lessons</li>
                   <li className="flex items-center gap-2">✓ Market analysis training</li>
@@ -640,6 +705,23 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 <div className="flex justify-between py-2">
                   <span className="text-[#94a69a]">Sunday</span>
                   <span className="font-mono text-white font-semibold">19:00–19:40</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-[#101917] border border-amber-400/35 rounded-2xl p-6 md:col-span-3">
+              <h3 className="text-lg font-bold text-white mb-4 flex items-center justify-between">
+                <span>Chapters 04 &amp; 05 — Execution &amp; Gold (XAUUSD) Mastery</span>
+                <span className="text-xs text-amber-400 font-mono font-normal">Single-Market Immersion</span>
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                <div className="flex justify-between py-2 border-b border-[#1e2b25]">
+                  <span className="text-[#94a69a]">Friday · Ch04 Execution Checklist &amp; Journal Review</span>
+                  <span className="font-mono text-white font-semibold">18:00–19:00</span>
+                </div>
+                <div className="flex justify-between py-2 border-b border-[#1e2b25]">
+                  <span className="text-[#94a69a]">Saturday · Ch05 Gold (XAUUSD) Single-Market Mastery</span>
+                  <span className="font-mono text-amber-400 font-semibold">10:00–11:30</span>
                 </div>
               </div>
             </div>
