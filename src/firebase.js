@@ -59,13 +59,13 @@ const EMAILJS_CONFIG = {
 const LOGIN_PORTAL_URL = 'https://rovertrading1-star.github.io/Rover-Trading-Update/login.html';
 const ADMIN_PORTAL_URL = 'https://rovertrading1-star.github.io/Rover-Trading-Update/admin.html?tab=members';
 
-// Initialize App & Services with direct WebChannel connection (preventing IndexedDB multi-tab lock deadlocks on external hosts/GitHub Pages)
+// Initialize App & Services with auto-detected long polling (prevents WebChannel stalls on GitHub Pages / Edge)
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 let firestoreDb;
 try {
-  firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+  firestoreDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, firebaseConfig.firestoreDatabaseId);
 } catch (e) {
-  firestoreDb = initializeFirestore(app, {}, firebaseConfig.firestoreDatabaseId);
+  firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }
 const authInstance = getAuth(app);
 
@@ -1846,13 +1846,160 @@ export const RoverStore = {
 
 window.RoverStore = RoverStore;
 
-// Universal db wrapper for all HTML pages (supports subcollections)
+// Universal db wrapper for all HTML pages (supports subcollections + HTTPS REST fallback)
+const FIRESTORE_REST_BASE = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents`;
+
+function parseFirestoreValue(val) {
+  if (!val || typeof val !== 'object') return null;
+  if ('stringValue' in val) return val.stringValue;
+  if ('booleanValue' in val) return val.booleanValue;
+  if ('integerValue' in val) return Number(val.integerValue);
+  if ('doubleValue' in val) return Number(val.doubleValue);
+  if ('nullValue' in val) return null;
+  if ('timestampValue' in val) return val.timestampValue;
+  if ('arrayValue' in val) {
+    const vals = val.arrayValue && Array.isArray(val.arrayValue.values) ? val.arrayValue.values : [];
+    return vals.map(parseFirestoreValue);
+  }
+  if ('mapValue' in val) {
+    const out = {};
+    const fields = (val.mapValue && val.mapValue.fields) || {};
+    for (const [k, v] of Object.entries(fields)) {
+      out[k] = parseFirestoreValue(v);
+    }
+    return out;
+  }
+  return null;
+}
+
+function parseFirestoreDoc(docJson) {
+  if (!docJson || !docJson.name) return null;
+  const out = {};
+  for (const [k, v] of Object.entries(docJson.fields || {})) {
+    out[k] = parseFirestoreValue(v);
+  }
+  return out;
+}
+
+function toFirestoreValue(v) {
+  if (v === null || v === undefined) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') {
+    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
+  }
+  if (typeof v === 'string') return { stringValue: v };
+  if (Array.isArray(v)) {
+    return { arrayValue: { values: v.map(toFirestoreValue) } };
+  }
+  if (typeof v === 'object') {
+    const fields = {};
+    for (const [k, val] of Object.entries(v)) {
+      if (val !== undefined) fields[k] = toFirestoreValue(val);
+    }
+    return { mapValue: { fields } };
+  }
+  return { stringValue: String(v) };
+}
+
+function makeDocPath(segments) {
+  return segments.map(s => encodeURIComponent(String(s))).join('/');
+}
+
+async function restGetDoc(segments) {
+  const path = makeDocPath(segments);
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?key=${firebaseConfig.apiKey}`);
+  const id = segments[segments.length - 1];
+  if (res.status === 404) {
+    return { id, exists: () => false, data: () => undefined };
+  }
+  if (!res.ok) {
+    throw new Error(`Firestore REST get failed (${res.status})`);
+  }
+  const json = await res.json();
+  const parsed = parseFirestoreDoc(json);
+  return {
+    id,
+    exists: () => !!parsed,
+    data: () => parsed
+  };
+}
+
+async function restGetCollection(segments) {
+  const path = makeDocPath(segments);
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?pageSize=300&key=${firebaseConfig.apiKey}`);
+  if (res.status === 404) {
+    return { empty: true, size: 0, docs: [], forEach: () => {} };
+  }
+  if (!res.ok) {
+    throw new Error(`Firestore REST list failed (${res.status})`);
+  }
+  const json = await res.json();
+  const rawDocs = Array.isArray(json.documents) ? json.documents : [];
+  const wrapped = rawDocs.map(d => {
+    const docId = d.name.split('/').pop();
+    const docData = parseFirestoreDoc(d);
+    return { id: docId, exists: () => true, data: () => docData };
+  });
+  return {
+    empty: wrapped.length === 0,
+    size: wrapped.length,
+    docs: wrapped,
+    forEach: (cb) => wrapped.forEach(cb)
+  };
+}
+
+async function restSetDoc(segments, data, merge) {
+  const path = makeDocPath(segments);
+  const fields = {};
+  const maskParams = [];
+  for (const [k, v] of Object.entries(data || {})) {
+    if (v !== undefined) {
+      fields[k] = toFirestoreValue(v);
+      if (merge) maskParams.push(`updateMask.fieldPaths=${encodeURIComponent(k)}`);
+    }
+  }
+  const queryStr = [`key=${firebaseConfig.apiKey}`, ...maskParams].join('&');
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?${queryStr}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ fields })
+  });
+  if (!res.ok) {
+    throw new Error(`Firestore REST write failed (${res.status})`);
+  }
+}
+
+function withTimeout(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('firestore-timeout')), ms))
+  ]);
+}
+
 function makeDocRef(segments) {
   const ref = doc(firestoreDb, ...segments);
   return {
-    get: () => getDoc(ref),
-    set: (data, opts) => setDoc(ref, data, opts || {}),
-    update: (data) => setDoc(ref, data, { merge: true }),
+    get: async () => {
+      try {
+        return await withTimeout(getDoc(ref), 6000);
+      } catch (sdkErr) {
+        return await restGetDoc(segments);
+      }
+    },
+    set: async (data, opts) => {
+      try {
+        return await withTimeout(setDoc(ref, data, opts || {}), 8000);
+      } catch (sdkErr) {
+        return await restSetDoc(segments, data, !!(opts && opts.merge));
+      }
+    },
+    update: async (data) => {
+      try {
+        return await withTimeout(setDoc(ref, data, { merge: true }), 8000);
+      } catch (sdkErr) {
+        return await restSetDoc(segments, data, true);
+      }
+    },
     delete: () => deleteDoc(ref),
     onSnapshot: (onNext, onError) => onSnapshot(ref, onNext, onError),
     collection: (subColName) => makeCollectionRef([...segments, subColName])
@@ -1865,10 +2012,20 @@ function makeCollectionRef(segments) {
     doc: (docId) => makeDocRef([...segments, docId]),
     add: async (data) => {
       const id = 'doc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
-      await setDoc(doc(firestoreDb, ...segments, id), data);
+      try {
+        await withTimeout(setDoc(doc(firestoreDb, ...segments, id), data), 8000);
+      } catch (sdkErr) {
+        await restSetDoc([...segments, id], data, false);
+      }
       return { id };
     },
-    get: () => getDocs(colRef),
+    get: async () => {
+      try {
+        return await withTimeout(getDocs(colRef), 6000);
+      } catch (sdkErr) {
+        return await restGetCollection(segments);
+      }
+    },
     where: (field, op, val) => ({
       get: () => getDocs(query(colRef, where(field, op, val))),
       onSnapshot: (onNext, onError) => onSnapshot(query(colRef, where(field, op, val)), onNext, onError)
