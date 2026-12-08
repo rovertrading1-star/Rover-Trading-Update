@@ -2050,9 +2050,9 @@
       renderReviews();
     });
 
-    // Real-time Firestore sync for reviews on the home page
+    // Real-time Firestore sync for reviews on the home page (bounded)
     if (typeof db !== 'undefined' && db.collection) {
-      db.collection('reviews').onSnapshot(snap => {
+      db.collection('reviews').limit(100).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudRevs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
           // Merge or update local reviews

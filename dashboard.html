@@ -2562,13 +2562,22 @@
       }
     }
 
-    // Real-Time Listeners for Student Dashboard
+    // Real-Time Listeners for Student Dashboard (bounded, read-only)
     if (typeof db !== 'undefined' && db.collection) {
-      // Listen to Applications
-      db.collection('applications').onSnapshot(snap => {
+      const cuInit = window.RoverStore && window.RoverStore.getCurrentUser();
+      const dashErr = (label) => (err) => console.warn(label + ' sync note:', err && err.message);
+
+      // Listen to Applications (scoped to current student when known)
+      const appsQ = (cuInit && cuInit.id)
+        ? db.collection('applications').where('userId', '==', cuInit.id).limit(50)
+        : db.collection('applications').limit(100);
+      appsQ.onSnapshot(snap => {
         if (!snap.empty && currentUser) {
           const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          window.RoverStore.saveApplications(cloudApps);
+          const allLocal = window.RoverStore.getApplications();
+          const map = new Map(allLocal.map(a => [a.id, a]));
+          cloudApps.forEach(a => map.set(a.id, a));
+          window.RoverStore.saveApplications(Array.from(map.values()));
           renderApplications();
           const paymentTab = document.getElementById('tab-payment');
           if (paymentTab && paymentTab.style.display === 'block') {
@@ -2591,39 +2600,70 @@
             toast('warning', 'Application Declined', 'Your proof of payment could not be verified. Please re-submit your POP.');
           }
         }
-      });
+      }, dashErr('Applications'));
 
-      // Listen to User Profile / Payment Status updates from Admin
-      db.collection('users').onSnapshot(snap => {
-        if (!snap.empty && currentUser) {
-          const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          window.RoverStore.saveUsers(cloudUsers);
-          const freshUser = cloudUsers.find(u => u.id === currentUser.id || (u.email && currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase()));
-          if (freshUser) {
+      // Listen to User Profile / Payment Status updates from Admin (1-doc listener when signed in)
+      if (cuInit && cuInit.id) {
+        db.collection('users').doc(cuInit.id).onSnapshot(d => {
+          if (d && d.exists() && currentUser) {
+            const freshUser = { id: d.id, ...d.data() };
             const prevStatus = currentUser.paymentStatus;
             currentUser = { ...currentUser, ...freshUser };
-            window.RoverStore.setCurrentUser(currentUser);
+            syncUserRecordInStore(currentUser);
             if (prevStatus !== currentUser.paymentStatus) {
               updateStatusBadges();
               renderLearnersTab();
             }
           }
-        }
-      });
-
-      // Listen to Progress Reports
-      db.collection('progress_reports').onSnapshot(snap => {
-        if (!snap.empty && currentUser) {
-          const reports = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
-          window.RoverStore.saveProgressReports(reports);
-          if (document.getElementById('tab-learners').style.display === 'block') {
-            renderLearnersTab();
+        }, dashErr('User profile'));
+      } else {
+        db.collection('users').limit(100).onSnapshot(snap => {
+          if (!snap.empty && currentUser) {
+            const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+            window.RoverStore.saveUsers(cloudUsers);
+            const freshUser = cloudUsers.find(u => u.id === currentUser.id || (u.email && currentUser.email && u.email.toLowerCase() === currentUser.email.toLowerCase()));
+            if (freshUser) {
+              const prevStatus = currentUser.paymentStatus;
+              currentUser = { ...currentUser, ...freshUser };
+              window.RoverStore.setCurrentUser(currentUser);
+              if (prevStatus !== currentUser.paymentStatus) {
+                updateStatusBadges();
+                renderLearnersTab();
+              }
+            }
           }
-        }
-      });
+        }, dashErr('Users'));
+      }
 
-      // Listen to Zoom Meetings
-      db.collection('zoom_meetings').onSnapshot(snap => {
+      // Listen to Progress Reports (1-doc listener when signed in)
+      if (cuInit && cuInit.id) {
+        db.collection('progress_reports').doc(cuInit.id).onSnapshot(d => {
+          if (d && d.exists() && currentUser) {
+            const rep = { userId: d.id, ...d.data() };
+            const reports = window.RoverStore.getProgressReports();
+            const idx = reports.findIndex(r => r.userId === d.id);
+            if (idx !== -1) reports[idx] = rep;
+            else reports.unshift(rep);
+            window.RoverStore.saveProgressReports(reports);
+            if (document.getElementById('tab-learners').style.display === 'block') {
+              renderLearnersTab();
+            }
+          }
+        }, dashErr('Progress report'));
+      } else {
+        db.collection('progress_reports').limit(100).onSnapshot(snap => {
+          if (!snap.empty && currentUser) {
+            const reports = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
+            window.RoverStore.saveProgressReports(reports);
+            if (document.getElementById('tab-learners').style.display === 'block') {
+              renderLearnersTab();
+            }
+          }
+        }, dashErr('Progress reports'));
+      }
+
+      // Listen to Zoom Meetings (bounded)
+      db.collection('zoom_meetings').limit(50).onSnapshot(snap => {
         if (!snap.empty) {
           const list = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveZoomMeetingsFromCloud(list);
@@ -2631,9 +2671,9 @@
             renderLearnersTab();
           }
         }
-      });
+      }, dashErr('Zoom meetings'));
 
-      // Listen to Learning Content changes
+      // Listen to Learning Content changes (single doc)
       db.collection('learning_content').doc('master_curriculum').onSnapshot(d => {
         if (d && d.exists()) {
           const data = window.RoverStore && window.RoverStore.normalizeLearningContent
@@ -2644,7 +2684,7 @@
             renderLearningDoc();
           }
         }
-      });
+      }, dashErr('Learning content'));
     }
 
     function copyMainZoomUrl() {

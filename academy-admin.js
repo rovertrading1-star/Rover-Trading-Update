@@ -81,6 +81,7 @@
     $('edVideoUrl').value = (l.videoType === 'url' || l.videoType === 'youtube') ? (l.videoUrl || '') : '';
     $('edVideoFile').value = '';
     $('edUploadProgressWrap').style.display = 'none';
+    if ($('edRemoveConfirmBar')) $('edRemoveConfirmBar').style.display = 'none';
     renderEditorVideoStatus();
     editQuiz = JSON.parse(JSON.stringify(l.quiz || []));
     renderQuizEditor();
@@ -98,8 +99,18 @@
     var found = C.getLesson(editingLessonId);
     var l = found && found.lesson;
     var el = $('edVideoStatus');
-    if (!l) { el.innerHTML = ''; return; }
-    if (!l.videoType || l.videoType === 'none') {
+    var rmBtn = $('btnRemoveVideo');
+    var bar = $('edRemoveConfirmBar');
+    if (!l) {
+      if (el) el.innerHTML = '';
+      if (rmBtn) rmBtn.disabled = true;
+      if (bar) bar.style.display = 'none';
+      return;
+    }
+    var hasVideo = !!(l.videoType && l.videoType !== 'none');
+    if (rmBtn) rmBtn.disabled = !hasVideo;
+    if (!hasVideo && bar) bar.style.display = 'none';
+    if (!hasVideo) {
       el.innerHTML = 'Current: <strong style="color:var(--warn)">No video</strong> — students see the upcoming placeholder.';
     } else if (l.videoType === 'local') {
       el.innerHTML = 'Current: <strong style="color:var(--warn)">' + C.esc(l.videoName || 'video') + '</strong> stored on this device only (' + fmtSize(l.videoSize) + '). Re-upload while online to sync to Firestore.';
@@ -118,6 +129,7 @@
 
   function closeEditor() {
     editingLessonId = null;
+    if ($('edRemoveConfirmBar')) $('edRemoveConfirmBar').style.display = 'none';
     $('lessonEditorPanel').style.display = 'none';
     renderCourseManager();
   }
@@ -147,6 +159,8 @@
     }).then(function () {
       if (meta_isLocal(lessonId)) {
         C.toast('warning', 'Stored offline on this device', 'Could not reach Firestore. Re-upload when connected to sync across all devices.');
+      } else if (C._lastCloudSynced === false) {
+        C.toast('warning', 'Video uploaded — sync incomplete', C._lastCloudError || 'Could not update curriculum in Firestore.');
       } else {
         C.toast('success', 'Video synced to Firestore', 'All paid students can now stream this lesson.');
       }
@@ -171,26 +185,67 @@
       C.toast('info', 'No video to remove', 'This lesson has no video yet.');
       return;
     }
-    if (!confirm('Remove the current video from this lesson?')) return;
+    var bar = $('edRemoveConfirmBar');
+    if (bar) {
+      bar.style.display = 'flex';
+      var confirmBtn = $('btnConfirmRemoveVideo');
+      if (confirmBtn) confirmBtn.focus();
+    } else {
+      confirmRemoveVideo();
+    }
+  }
+
+  function cancelRemoveVideo() {
+    var bar = $('edRemoveConfirmBar');
+    if (bar) bar.style.display = 'none';
+  }
+
+  function confirmRemoveVideo() {
+    if (!editingLessonId) return;
+    var found = C.getLesson(editingLessonId);
+    if (!found || !found.lesson.videoType || found.lesson.videoType === 'none') {
+      cancelRemoveVideo();
+      C.toast('info', 'No video to remove', 'This lesson has no video yet.');
+      return;
+    }
     var lessonId = editingLessonId;
-    var oldLesson = found.lesson;
+    var oldLesson = Object.assign({}, found.lesson);
+    var rmBtn = $('btnRemoveVideo');
+    var confirmBtn = $('btnConfirmRemoveVideo');
+    if (rmBtn) { rmBtn.disabled = true; rmBtn.textContent = 'Removing…'; }
+    if (confirmBtn) { confirmBtn.disabled = true; confirmBtn.textContent = 'Removing…'; }
+
     C.updateLesson(lessonId, {
       videoType: 'none',
       videoUrl: '',
-      videoKey: '',
       videoPath: '',
+      videoKey: '',
       videoDocId: '',
       videoName: '',
       videoSize: 0,
       videoMimeType: '',
       videoChunkCount: 0,
+      videoRemoved: true,
       videoUpdatedAt: new Date().toISOString()
     }).then(function () {
       return C.removeLessonVideo(oldLesson);
     }).then(function () {
-      C.toast('success', 'Video removed', 'Firestore updated and students now see the placeholder.');
+      if ($('edVideoFile')) $('edVideoFile').value = '';
+      if ($('edVideoUrl')) $('edVideoUrl').value = '';
+      if ($('edUploadProgressWrap')) $('edUploadProgressWrap').style.display = 'none';
+      cancelRemoveVideo();
+      if (C._lastCloudSynced) {
+        C.toast('success', 'Video removed & synced', 'Lesson updated in Firestore and students now see the placeholder.');
+      } else {
+        C.toast('warning', 'Removed locally only', C._lastCloudError || 'Could not sync removal to Firestore right now. Check connection or Firestore daily write quota.');
+      }
       renderEditorVideoStatus();
       renderCourseManager();
+    }).catch(function (e) {
+      C.toast('error', 'Remove failed', (e && e.message) || 'Could not update lesson video.');
+    }).finally(function () {
+      if (rmBtn) rmBtn.textContent = 'Remove Video';
+      if (confirmBtn) { confirmBtn.disabled = false; confirmBtn.textContent = 'Yes, Remove Video'; }
     });
   }
 
@@ -201,7 +256,7 @@
     var isYt = !!C.youtubeId(url);
     var lessonId = editingLessonId;
     var found = C.getLesson(lessonId);
-    var oldLesson = found && found.lesson;
+    var oldLesson = found && Object.assign({}, found.lesson);
     C.updateLesson(lessonId, {
       videoType: isYt ? 'youtube' : 'url',
       videoUrl: url,
@@ -212,13 +267,20 @@
       videoSize: 0,
       videoMimeType: '',
       videoChunkCount: 0,
+      videoRemoved: false,
       videoUpdatedAt: new Date().toISOString()
     }).then(function () {
       if (oldLesson) return C.removeLessonVideo(oldLesson);
     }).then(function () {
-      C.toast('success', 'Video synced to Firestore', isYt ? 'YouTube embed synced for this lesson.' : 'Direct video URL synced to Firestore.');
+      if (C._lastCloudSynced) {
+        C.toast('success', 'Video saved & synced', isYt ? 'YouTube embed synced for this lesson.' : 'Direct video URL synced to Firestore.');
+      } else {
+        C.toast('warning', 'Saved locally only', C._lastCloudError || 'Could not sync video URL to Firestore right now.');
+      }
       renderEditorVideoStatus();
       renderCourseManager();
+    }).catch(function (e) {
+      C.toast('error', 'Save failed', (e && e.message) || 'Could not save video URL.');
     });
   }
 
@@ -282,20 +344,52 @@
     var btn = $('btnSaveLesson');
     btn.disabled = true; btn.textContent = 'Saving…';
     C.updateLesson(editingLessonId, patch).then(function () {
-      C.toast('success', 'Lesson saved', 'Changes are live in the student Video Academy.');
+      if (C._lastCloudSynced) {
+        C.toast('success', 'Lesson saved & synced', 'Changes are live in the student Video Academy.');
+      } else {
+        C.toast('warning', 'Saved locally only', C._lastCloudError || 'Could not sync lesson changes to Firestore right now.');
+      }
       renderCourseManager();
       $('editorLessonName').textContent = title;
+    }).catch(function (e) {
+      C.toast('error', 'Save failed', (e && e.message) || 'Could not save lesson.');
     }).finally(function () {
       btn.disabled = false; btn.textContent = 'Save & Publish Lesson';
     });
   }
 
   function resetCurriculum() {
-    if (!confirm('Reset the ENTIRE video curriculum to the default 5-chapter course (5 videos per chapter, 25 lessons total)? Uploaded video links, custom questions and tasks will be removed. Student progress is kept.')) return;
+    var bar = $('resetCurriculumConfirmBar');
+    if (bar) {
+      bar.style.display = 'flex';
+      var btn = $('btnConfirmResetCurriculum');
+      if (btn) btn.focus();
+    } else {
+      confirmResetCurriculum();
+    }
+  }
+
+  function cancelResetCurriculum() {
+    var bar = $('resetCurriculumConfirmBar');
+    if (bar) bar.style.display = 'none';
+  }
+
+  function confirmResetCurriculum() {
+    var btn = $('btnConfirmResetCurriculum');
+    if (btn) { btn.disabled = true; btn.textContent = 'Resetting…'; }
     C.resetCurriculum().then(function () {
-      C.toast('success', 'Curriculum reset', 'The default 25-lesson course has been restored.');
+      cancelResetCurriculum();
+      if (C._lastCloudSynced) {
+        C.toast('success', 'Curriculum reset & synced', 'The default 25-lesson course has been restored in Firestore.');
+      } else {
+        C.toast('warning', 'Reset locally only', C._lastCloudError || 'Could not sync curriculum reset to Firestore right now.');
+      }
       closeEditor();
       renderCourseManager();
+    }).catch(function (e) {
+      C.toast('error', 'Reset failed', (e && e.message) || 'Could not reset curriculum.');
+    }).finally(function () {
+      if (btn) { btn.disabled = false; btn.textContent = 'Yes, Reset Curriculum'; }
     });
   }
 
@@ -534,9 +628,13 @@
     closeEditor: closeEditor,
     uploadVideo: uploadVideo,
     removeVideo: removeVideo,
+    confirmRemoveVideo: confirmRemoveVideo,
+    cancelRemoveVideo: cancelRemoveVideo,
     saveVideoUrl: saveVideoUrl,
     saveLesson: saveLesson,
     resetCurriculum: resetCurriculum,
+    confirmResetCurriculum: confirmResetCurriculum,
+    cancelResetCurriculum: cancelResetCurriculum,
     setQuestion: setQuestion,
     setOption: setOption,
     setCorrect: setCorrect,

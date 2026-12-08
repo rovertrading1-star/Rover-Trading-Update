@@ -13,6 +13,7 @@ import {
   addDoc,
   query,
   orderBy,
+  limit,
   onSnapshot,
   serverTimestamp,
   signInWithEmailAndPassword,
@@ -457,7 +458,7 @@ export const StoreService = {
   subscribeToMembers(callback: (members: User[]) => void): () => void {
     try {
       const unsub = onSnapshot(
-        collection(db, 'users'),
+        query(collection(db, 'users'), limit(200)),
         (snapshot) => {
           if (!snapshot.empty) {
             const remote = snapshot.docs.map((d) => {
@@ -492,7 +493,7 @@ export const StoreService = {
 
   subscribeToReviews(callback: (reviews: Review[]) => void): () => void {
     try {
-      const q = query(collection(db, 'reviews'), orderBy('date', 'desc'));
+      const q = query(collection(db, 'reviews'), orderBy('date', 'desc'), limit(100));
       const unsub = onSnapshot(
         q,
         (snapshot) => {

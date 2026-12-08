@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 3000",
+    "dev": "node scripts/bundle-firebase.mjs && vite --host 0.0.0.0 --port 3000",
     "bundle:firebase": "node scripts/bundle-firebase.mjs",
     "build": "npm run bundle:firebase && tsc && vite build",
     "preview": "vite preview --port 3000",

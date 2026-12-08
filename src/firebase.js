@@ -14,16 +14,13 @@ import {
 import {
   getFirestore,
   initializeFirestore,
-  persistentLocalCache,
-  persistentMultipleTabManager,
   doc,
-  setDoc,
   getDoc,
   getDocs,
   collection,
   query,
   where,
-  deleteDoc,
+  limit as fsLimit,
   onSnapshot
 } from 'firebase/firestore';
 import {
@@ -68,6 +65,53 @@ try {
   firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }
 const authInstance = getAuth(app);
+
+// Quota circuit breaker: stops write-unit storms and SDK retry loops once free-tier quota is hit
+const QUOTA_UPGRADE_URL = `https://console.firebase.google.com/project/${firebaseConfig.projectId}/firestore/databases/${firebaseConfig.firestoreDatabaseId}/data?openUpgradeDialog=true`;
+const RoverQuota = {
+  blockedUntil: 0,
+  lastMessage: '',
+  isQuotaError(err) {
+    if (!err) return false;
+    const code = String(err.code || '').toLowerCase();
+    const status = Number(err.status || 0);
+    const msg = String(err.message || err);
+    return code === 'resource-exhausted' ||
+      status === 429 ||
+      /resource-exhausted|quota\s*(limit\s*)?exceeded|RESOURCE_EXHAUSTED/i.test(msg);
+  },
+  isNonRetryable(err) {
+    if (!err) return false;
+    if (this.isQuotaError(err)) return true;
+    const code = String(err.code || '').toLowerCase();
+    const status = Number(err.status || 0);
+    return code === 'permission-denied' ||
+      code === 'invalid-argument' ||
+      status === 400 ||
+      status === 403 ||
+      status === 429;
+  },
+  isBlocked() {
+    return Date.now() < this.blockedUntil;
+  },
+  trip(err) {
+    const wasBlocked = this.isBlocked();
+    this.blockedUntil = Date.now() + 30000;
+    if (!wasBlocked) {
+      this.lastMessage = 'Firestore daily write quota exceeded. Changes remain saved locally; cloud writes pause briefly until quota resets (midnight Pacific) or billing is upgraded.';
+      console.warn('Firestore quota exceeded — pausing cloud writes briefly. Upgrade:', QUOTA_UPGRADE_URL, err && (err.message || err));
+      try {
+        window.dispatchEvent(new CustomEvent('roverQuotaExceeded', { detail: { message: this.lastMessage, upgradeUrl: QUOTA_UPGRADE_URL } }));
+      } catch (e) {}
+    }
+  },
+  makeError() {
+    const err = new Error(this.lastMessage || 'Firestore daily write quota exceeded. Changes saved locally.');
+    err.code = 'resource-exhausted';
+    return err;
+  }
+};
+window.RoverQuota = RoverQuota;
 
 // Firebase Storage (Video Academy uploads). If the bucket is not provisioned
 // yet, uploads fall back to device-local IndexedDB storage in academy-core.js.
@@ -612,7 +656,7 @@ export const RoverStore = {
   syncUsersFromFirestore: async function() {
     try {
       const snap = await Promise.race([
-        getDocs(collection(firestoreDb, 'users')),
+        getDocs(query(collection(firestoreDb, 'users'), fsLimit(200))),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
       ]);
       if (snap && !snap.empty) {
@@ -623,7 +667,7 @@ export const RoverStore = {
     } catch (e) {
       // Fallback: Direct HTTPS REST query for published web reliability
       try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?key=${firebaseConfig.apiKey}`;
+        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?pageSize=200&key=${firebaseConfig.apiKey}`;
         const res = await fetch(url);
         if (res.ok) {
           const json = await res.json();
@@ -648,6 +692,7 @@ export const RoverStore = {
 
   syncUserToFirestore: async function(u) {
     if (!u || !u.id) return;
+    if (RoverQuota.isBlocked()) return;
     const payload = {
       accountNumber: String(u.accountNumber || 'RT10001').slice(0, 16),
       firstName: String(u.firstName || 'Student').trim().slice(0, 60) || 'Student',
@@ -662,36 +707,11 @@ export const RoverStore = {
       updatedAt: u.updatedAt || new Date().toISOString()
     };
 
-    // Dual-Channel write: Direct REST PATCH + Modular SDK setDoc
-    const restPromise = (async () => {
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users/${u.id}?key=${firebaseConfig.apiKey}`;
-        const fields = {};
-        for (const [k, v] of Object.entries(payload)) {
-          if (typeof v === 'boolean') fields[k] = { booleanValue: v };
-          else if (typeof v === 'number') fields[k] = { integerValue: String(v) };
-          else if (v !== null && v !== undefined) fields[k] = { stringValue: String(v) };
-        }
-        await fetch(url, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields })
-        });
-      } catch (err) {}
-    })();
-
-    const sdkPromise = setDoc(doc(firestoreDb, 'users', u.id), payload, { merge: true }).catch(err => {
-      console.warn("Firestore user SDK sync note:", err);
-    });
-
     try {
-      await Promise.race([
-        Promise.all([restPromise, sdkPromise]),
-        new Promise(r => setTimeout(r, 2500))
-      ]);
+      await cloudSetDoc(['users', u.id], payload, true);
       console.log("Firestore cloud: User saved successfully:", u.id);
     } catch (e) {
-      console.warn("Firestore user sync error:", e);
+      console.warn("Firestore user sync error:", e && (e.message || e));
     }
   },
 
@@ -753,10 +773,10 @@ export const RoverStore = {
           lastUpdated: new Date().toISOString()
         };
         this.saveProgressReports(reports);
-        setDoc(doc(firestoreDb, 'progress_reports', userId), {
+        cloudSetDoc(['progress_reports', userId], {
           studentName: reports[repIdx].studentName,
           lastUpdated: reports[repIdx].lastUpdated
-        }, { merge: true }).catch(() => {});
+        }, true).catch(() => {});
       }
     } catch (e) {}
 
@@ -795,27 +815,17 @@ export const RoverStore = {
       this.saveApplications(apps.filter(a => a.userId !== userId));
     }
 
-    // 4. Guaranteed Dual-Channel Firestore deletion
-    const restDelete = async (colName, docId) => {
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/${colName}/${docId}?key=${firebaseConfig.apiKey}`;
-        await fetch(url, { method: 'DELETE' });
-      } catch (e) {}
-    };
-
+    // 4. Single-channel Firestore deletion (SDK with REST fallback on timeout)
     const cloudOps = [
-      restDelete('users', userId),
-      deleteDoc(doc(firestoreDb, 'users', userId)).catch(err => console.warn('Firestore user delete note:', err))
+      cloudDeleteDoc(['users', userId]).catch(err => console.warn('Firestore user delete note:', err))
     ];
 
     if (hasReport) {
-      cloudOps.push(restDelete('progress_reports', userId));
-      cloudOps.push(deleteDoc(doc(firestoreDb, 'progress_reports', userId)).catch(() => {}));
+      cloudOps.push(cloudDeleteDoc(['progress_reports', userId]).catch(() => {}));
     }
 
     for (const appItem of userApps) {
-      cloudOps.push(restDelete('applications', appItem.id));
-      cloudOps.push(deleteDoc(doc(firestoreDb, 'applications', appItem.id)).catch(() => {}));
+      cloudOps.push(cloudDeleteDoc(['applications', appItem.id]).catch(() => {}));
     }
 
     try {
@@ -884,7 +894,7 @@ export const RoverStore = {
     // 2. Collect all admins directly from Firestore Cloud (with fast timeout)
     try {
       const snap = await Promise.race([
-        getDocs(query(collection(firestoreDb, 'users'), where('role', '==', 'admin'))),
+        getDocs(query(collection(firestoreDb, 'users'), where('role', '==', 'admin'), fsLimit(25))),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
       ]);
       if (snap && !snap.empty) {
@@ -893,7 +903,7 @@ export const RoverStore = {
     } catch (e) {
       // Fallback REST query if needed
       try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?key=${firebaseConfig.apiKey}`;
+        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?pageSize=50&key=${firebaseConfig.apiKey}`;
         const res = await Promise.race([
           fetch(url),
           new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
@@ -1100,16 +1110,12 @@ export const RoverStore = {
     apps.unshift(newApp);
     this.saveApplications(apps);
 
-    // Reliable cloud write with safety timeout
+    // Reliable cloud write with quota guard
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'applications', newApp.id), newApp);
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 800))
-      ]);
+      await cloudSetDoc(['applications', newApp.id], newApp, false, 1500);
       console.log("Firestore cloud: Application submitted successfully", newApp.id);
     } catch (e) {
-      console.warn("Firestore application submit warning:", e);
+      console.warn("Firestore application submit warning:", e && (e.message || e));
     }
     return newApp;
   },
@@ -1140,16 +1146,12 @@ export const RoverStore = {
       this.syncUserToFirestore(currentUser);
     }
 
-    // Reliable cloud write with safety timeout
+    // Reliable cloud write with quota guard
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'applications', appId), apps[idx], { merge: true });
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 800))
-      ]);
+      await cloudSetDoc(['applications', appId], apps[idx], true, 1500);
       console.log("Firestore cloud: POP submitted successfully", appId);
     } catch (e) {
-      console.warn("Firestore POP submit warning:", e);
+      console.warn("Firestore POP submit warning:", e && (e.message || e));
     }
     return apps[idx];
   },
@@ -1203,14 +1205,10 @@ export const RoverStore = {
     }
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'applications', appId), apps[idx], { merge: true });
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 800))
-      ]);
+      await cloudSetDoc(['applications', appId], apps[idx], true, 1500);
       console.log("Firestore cloud: Application reviewed", appId, status);
     } catch (e) {
-      console.warn("Firestore application review error:", e);
+      console.warn("Firestore application review error:", e && (e.message || e));
     }
     return apps[idx];
   },
@@ -1290,14 +1288,10 @@ export const RoverStore = {
     }
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), updated);
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 800))
-      ]);
+      await cloudSetDoc(['learning_content', 'master_curriculum'], updated, false, 1500);
       console.log("Firestore cloud: Learning document updated");
     } catch (e) {
-      console.warn("Firestore learning doc save error:", e);
+      console.warn("Firestore learning doc save error:", e && (e.message || e));
     }
     return updated;
   },
@@ -1337,21 +1331,18 @@ export const RoverStore = {
       if (isLarge) {
         console.log(`Firestore cloud: Uploading ${chunkCount} chunks for large PDF...`);
         for (let i = 0; i < chunkCount; i++) {
+          if (RoverQuota.isBlocked()) throw RoverQuota.makeError();
           const chunkStr = pdfDataUrl.slice(i * chunkSize, (i + 1) * chunkSize);
-          await setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum', 'chunks', 'chunk_' + i), {
+          await cloudSetDoc(['learning_content', 'master_curriculum', 'chunks', 'chunk_' + i], {
             index: i,
             data: chunkStr
-          });
+          }, false, 6000);
         }
       }
-      const writePromise = setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), metadataDoc);
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 1200))
-      ]);
+      await cloudSetDoc(['learning_content', 'master_curriculum'], metadataDoc, false, 2000);
       console.log("Firestore cloud: PDF Learning Document published & synced!");
     } catch (e) {
-      console.warn("Firestore PDF doc save error:", e);
+      console.warn("Firestore PDF doc save error:", e && (e.message || e));
     }
     return { ...metadataDoc, pdfDataUrl };
   },
@@ -1372,14 +1363,10 @@ export const RoverStore = {
     } catch (e) {}
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), current);
-      await Promise.race([
-        writePromise,
-        new Promise(r => setTimeout(r, 800))
-      ]);
+      await cloudSetDoc(['learning_content', 'master_curriculum'], current, false, 1500);
       console.log("Firestore cloud: Reverted learning document to interactive chapters");
     } catch (e) {
-      console.warn("Firestore PDF doc remove error:", e);
+      console.warn("Firestore PDF doc remove error:", e && (e.message || e));
     }
     return current;
   },
@@ -1446,7 +1433,7 @@ export const RoverStore = {
   syncZoomMeetingsFromFirestore: async function() {
     try {
       const snap = await Promise.race([
-        getDocs(collection(firestoreDb, 'zoom_meetings')),
+        getDocs(query(collection(firestoreDb, 'zoom_meetings'), fsLimit(50))),
         new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
       ]);
       if (snap && !snap.empty) {
@@ -1456,7 +1443,7 @@ export const RoverStore = {
     } catch (e) {
       // Fallback: Direct HTTPS REST query (works regardless of browser WebSocket restrictions or GitHub Pages)
       try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings?key=${firebaseConfig.apiKey}`;
+        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings?pageSize=50&key=${firebaseConfig.apiKey}`;
         const res = await fetch(url);
         if (res.ok) {
           const json = await res.json();
@@ -1508,41 +1495,11 @@ export const RoverStore = {
     updatedList.unshift(newMeeting);
     this.saveZoomMeetings(updatedList);
 
-    // Guaranteed Dual-Channel write:
-    // 1. Direct HTTPS REST PATCH (instant 100ms HTTP POST, works reliably on published web & GitHub Pages)
-    const restPromise = (async () => {
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings/${newMeeting.id}?key=${firebaseConfig.apiKey}`;
-        const fields = {};
-        for (const [k, v] of Object.entries(newMeeting)) {
-          if (typeof v === 'boolean') fields[k] = { booleanValue: v };
-          else if (typeof v === 'number') fields[k] = { integerValue: String(v) };
-          else if (v !== null && v !== undefined) fields[k] = { stringValue: String(v) };
-        }
-        const res = await fetch(url, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields })
-        });
-        if (res.ok) console.log("Firestore REST write confirmed:", newMeeting.id);
-      } catch (err) {
-        console.warn("Firestore REST write note:", err);
-      }
-    })();
-
-    // 2. Modular SDK write
-    const sdkPromise = setDoc(doc(firestoreDb, 'zoom_meetings', newMeeting.id), newMeeting).catch(err => {
-      console.warn("Firestore SDK write note:", err);
-    });
-
     try {
-      await Promise.race([
-        Promise.all([restPromise, sdkPromise]),
-        new Promise(r => setTimeout(r, 2500))
-      ]);
+      await cloudSetDoc(['zoom_meetings', newMeeting.id], newMeeting, false, 2500);
       console.log("Firestore cloud: Zoom meeting created", newMeeting.id);
     } catch (e) {
-      console.warn("Firestore zoom create error:", e);
+      console.warn("Firestore zoom create error:", e && (e.message || e));
     }
     return newMeeting;
   },
@@ -1575,36 +1532,11 @@ export const RoverStore = {
 
     this.saveZoomMeetings(list);
 
-    // Guaranteed Dual-Channel update:
-    // 1. Direct REST PATCH
-    const restPromise = (async () => {
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings/${id}?key=${firebaseConfig.apiKey}`;
-        const fields = {};
-        for (const [k, v] of Object.entries(updatedMeeting)) {
-          if (typeof v === 'boolean') fields[k] = { booleanValue: v };
-          else if (typeof v === 'number') fields[k] = { integerValue: String(v) };
-          else if (v !== null && v !== undefined) fields[k] = { stringValue: String(v) };
-        }
-        await fetch(url, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fields })
-        });
-      } catch (err) {}
-    })();
-
-    // 2. Modular SDK write
-    const sdkPromise = setDoc(doc(firestoreDb, 'zoom_meetings', id), updatedMeeting, { merge: true }).catch(() => {});
-
     try {
-      await Promise.race([
-        Promise.all([restPromise, sdkPromise]),
-        new Promise(r => setTimeout(r, 2500))
-      ]);
+      await cloudSetDoc(['zoom_meetings', id], updatedMeeting, true, 2500);
       console.log("Firestore cloud: Zoom meeting updated", id);
     } catch (e) {
-      console.warn("Firestore zoom update error:", e);
+      console.warn("Firestore zoom update error:", e && (e.message || e));
     }
     return updatedMeeting;
   },
@@ -1618,22 +1550,11 @@ export const RoverStore = {
     list = list.filter(m => m.id !== id);
     this.saveZoomMeetings(list);
 
-    // Guaranteed Dual-Channel delete:
-    // 1. Direct REST DELETE
-    (async () => {
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings/${id}?key=${firebaseConfig.apiKey}`;
-        await fetch(url, { method: 'DELETE' });
-      } catch (e) {}
-    })();
-
-    // 2. Modular SDK delete
     try {
-      const writePromise = deleteDoc(doc(firestoreDb, 'zoom_meetings', id));
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 2500))]);
+      await cloudDeleteDoc(['zoom_meetings', id], 2500);
       console.log("Firestore cloud: Zoom meeting deleted", id);
     } catch (e) {
-      console.warn("Firestore zoom delete error:", e);
+      console.warn("Firestore zoom delete error:", e && (e.message || e));
     }
     return true;
   },
@@ -1696,11 +1617,10 @@ export const RoverStore = {
     this.saveProgressReports(reports);
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'progress_reports', userId), updated, { merge: true });
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 800))]);
+      await cloudSetDoc(['progress_reports', userId], updated, true, 1500);
       console.log("Firestore cloud: Student progress saved", userId);
     } catch (e) {
-      console.warn("Firestore progress report save error:", e);
+      console.warn("Firestore progress report save error:", e && (e.message || e));
     }
     return updated;
   },
@@ -1748,7 +1668,7 @@ export const RoverStore = {
     this.saveReviews(revs);
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'reviews', newRev.id), {
+      await cloudSetDoc(['reviews', newRev.id], {
         name: newRev.name,
         course: newRev.course,
         rating: newRev.rating,
@@ -1756,11 +1676,10 @@ export const RoverStore = {
         date: newRev.date,
         hidden: false,
         status: 'visible'
-      });
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 800))]);
+      }, false, 1500);
       console.log('Firebase Cloud: Review synced', newRev.id);
     } catch (e) {
-      console.warn('Firestore cloud review add error:', e);
+      console.warn('Firestore cloud review add error:', e && (e.message || e));
     }
 
     return newRev;
@@ -1778,7 +1697,7 @@ export const RoverStore = {
     this.saveReviews(revs);
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'reviews', reviewId), {
+      await cloudSetDoc(['reviews', reviewId], {
         name: item.name,
         course: item.course,
         rating: item.rating,
@@ -1787,11 +1706,10 @@ export const RoverStore = {
         hidden: item.hidden,
         status: item.status,
         ...(item.moderationReason ? { moderationReason: item.moderationReason } : {})
-      }, { merge: true });
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 800))]);
+      }, true, 1500);
       console.log('Firebase Cloud: Review visibility updated', reviewId, item.status);
     } catch (e) {
-      console.warn('Firestore cloud visibility error:', e);
+      console.warn('Firestore cloud visibility error:', e && (e.message || e));
     }
 
     return item;
@@ -1803,11 +1721,10 @@ export const RoverStore = {
     this.saveReviews(revs);
 
     try {
-      const writePromise = deleteDoc(doc(firestoreDb, 'reviews', reviewId));
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 800))]);
+      await cloudDeleteDoc(['reviews', reviewId], 1500);
       console.log('Firebase Cloud: Review deleted', reviewId);
     } catch (e) {
-      console.warn('Firestore cloud deletion error:', e);
+      console.warn('Firestore cloud deletion error:', e && (e.message || e));
     }
     return true;
   },
@@ -1824,7 +1741,7 @@ export const RoverStore = {
     this.saveReviews(revs);
 
     try {
-      const writePromise = setDoc(doc(firestoreDb, 'reviews', reviewId), {
+      await cloudSetDoc(['reviews', reviewId], {
         name: item.name,
         course: item.course,
         rating: item.rating,
@@ -1833,11 +1750,10 @@ export const RoverStore = {
         hidden: true,
         status: 'flagged',
         moderationReason: reason
-      }, { merge: true });
-      await Promise.race([writePromise, new Promise(r => setTimeout(r, 800))]);
+      }, true, 1500);
       console.log('Firebase Cloud: Review flagged', reviewId);
     } catch (e) {
-      console.warn('Firestore cloud flag error:', e);
+      console.warn('Firestore cloud flag error:', e && (e.message || e));
     }
 
     return item;
@@ -1905,6 +1821,22 @@ function makeDocPath(segments) {
   return segments.map(s => encodeURIComponent(String(s))).join('/');
 }
 
+async function parseRestError(res, fallbackLabel) {
+  let detail = '';
+  try {
+    const json = await res.json();
+    detail = (json && json.error && json.error.message) || '';
+  } catch (e) {}
+  const err = new Error(`${fallbackLabel} (${res.status})${detail ? ': ' + detail : ''}`);
+  err.status = res.status;
+  if (res.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(detail)) {
+    err.code = 'resource-exhausted';
+  } else if (res.status === 403) {
+    err.code = 'permission-denied';
+  }
+  return err;
+}
+
 async function restGetDoc(segments) {
   const path = makeDocPath(segments);
   const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?key=${firebaseConfig.apiKey}`);
@@ -1913,7 +1845,7 @@ async function restGetDoc(segments) {
     return { id, exists: () => false, data: () => undefined };
   }
   if (!res.ok) {
-    throw new Error(`Firestore REST get failed (${res.status})`);
+    throw await parseRestError(res, 'Firestore REST get failed');
   }
   const json = await res.json();
   const parsed = parseFirestoreDoc(json);
@@ -1924,14 +1856,15 @@ async function restGetDoc(segments) {
   };
 }
 
-async function restGetCollection(segments) {
+async function restGetCollection(segments, pageSize = 200) {
   const path = makeDocPath(segments);
-  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?pageSize=300&key=${firebaseConfig.apiKey}`);
+  const safeSize = Math.max(1, Math.min(200, Number(pageSize) || 200));
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?pageSize=${safeSize}&key=${firebaseConfig.apiKey}`);
   if (res.status === 404) {
     return { empty: true, size: 0, docs: [], forEach: () => {} };
   }
   if (!res.ok) {
-    throw new Error(`Firestore REST list failed (${res.status})`);
+    throw await parseRestError(res, 'Firestore REST list failed');
   }
   const json = await res.json();
   const rawDocs = Array.isArray(json.documents) ? json.documents : [];
@@ -1948,6 +1881,18 @@ async function restGetCollection(segments) {
   };
 }
 
+async function getRestAuthHeaders(includeContentType) {
+  const headers = {};
+  if (includeContentType) headers['Content-Type'] = 'application/json';
+  try {
+    if (authInstance && authInstance.currentUser && typeof authInstance.currentUser.getIdToken === 'function') {
+      const token = await authInstance.currentUser.getIdToken();
+      if (token) headers['Authorization'] = `Bearer ${token}`;
+    }
+  } catch (e) {}
+  return headers;
+}
+
 async function restSetDoc(segments, data, merge) {
   const path = makeDocPath(segments);
   const fields = {};
@@ -1958,14 +1903,32 @@ async function restSetDoc(segments, data, merge) {
       if (merge) maskParams.push(`updateMask.fieldPaths=${encodeURIComponent(k)}`);
     }
   }
+  if (merge && maskParams.length === 0) return;
   const queryStr = [`key=${firebaseConfig.apiKey}`, ...maskParams].join('&');
+  const headers = await getRestAuthHeaders(true);
   const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?${queryStr}`, {
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({ fields })
   });
   if (!res.ok) {
-    throw new Error(`Firestore REST write failed (${res.status})`);
+    const err = await parseRestError(res, 'Firestore REST write failed');
+    if (RoverQuota.isQuotaError(err)) RoverQuota.trip(err);
+    throw err;
+  }
+}
+
+async function restDeleteDoc(segments) {
+  const path = makeDocPath(segments);
+  const headers = await getRestAuthHeaders(false);
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?key=${firebaseConfig.apiKey}`, {
+    method: 'DELETE',
+    headers
+  });
+  if (!res.ok && res.status !== 404) {
+    const err = await parseRestError(res, 'Firestore REST delete failed');
+    if (RoverQuota.isQuotaError(err)) RoverQuota.trip(err);
+    throw err;
   }
 }
 
@@ -1976,6 +1939,32 @@ function withTimeout(promise, ms) {
   ]);
 }
 
+async function cloudSetDoc(segments, data, merge = false, timeoutMs = 8000) {
+  if (RoverQuota.isBlocked()) {
+    throw RoverQuota.makeError();
+  }
+  // Direct HTTPS REST avoids Firestore SDK WriteStream exponential-backoff retry loops
+  // while still pushing real-time server updates to all active onSnapshot listeners.
+  try {
+    return await withTimeout(restSetDoc(segments, data, merge), Math.max(timeoutMs, 8000));
+  } catch (err) {
+    if (RoverQuota.isQuotaError(err)) RoverQuota.trip(err);
+    throw err;
+  }
+}
+
+async function cloudDeleteDoc(segments, timeoutMs = 5000) {
+  if (RoverQuota.isBlocked()) {
+    throw RoverQuota.makeError();
+  }
+  try {
+    return await withTimeout(restDeleteDoc(segments), Math.max(timeoutMs, 5000));
+  } catch (err) {
+    if (RoverQuota.isQuotaError(err)) RoverQuota.trip(err);
+    throw err;
+  }
+}
+
 function makeDocRef(segments) {
   const ref = doc(firestoreDb, ...segments);
   return {
@@ -1983,57 +1972,70 @@ function makeDocRef(segments) {
       try {
         return await withTimeout(getDoc(ref), 6000);
       } catch (sdkErr) {
+        if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
         return await restGetDoc(segments);
       }
     },
     set: async (data, opts) => {
-      try {
-        return await withTimeout(setDoc(ref, data, opts || {}), 8000);
-      } catch (sdkErr) {
-        return await restSetDoc(segments, data, !!(opts && opts.merge));
-      }
+      return await cloudSetDoc(segments, data, !!(opts && opts.merge), 8000);
     },
     update: async (data) => {
-      try {
-        return await withTimeout(setDoc(ref, data, { merge: true }), 8000);
-      } catch (sdkErr) {
-        return await restSetDoc(segments, data, true);
-      }
+      return await cloudSetDoc(segments, data, true, 8000);
     },
-    delete: () => deleteDoc(ref),
-    onSnapshot: (onNext, onError) => onSnapshot(ref, onNext, onError),
+    delete: () => cloudDeleteDoc(segments, 5000),
+    onSnapshot: (onNext, onError) => onSnapshot(ref, onNext, onError || ((err) => console.warn('Doc listener note:', err && err.message))),
     collection: (subColName) => makeCollectionRef([...segments, subColName])
   };
 }
 
 function makeCollectionRef(segments) {
   const colRef = collection(firestoreDb, ...segments);
+  const safeError = (err) => console.warn('Collection listener note:', err && err.message);
   return {
     doc: (docId) => makeDocRef([...segments, docId]),
     add: async (data) => {
       const id = 'doc_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
-      try {
-        await withTimeout(setDoc(doc(firestoreDb, ...segments, id), data), 8000);
-      } catch (sdkErr) {
-        await restSetDoc([...segments, id], data, false);
-      }
+      await cloudSetDoc([...segments, id], data, false, 8000);
       return { id };
     },
     get: async () => {
       try {
-        return await withTimeout(getDocs(colRef), 6000);
+        return await withTimeout(getDocs(query(colRef, fsLimit(200))), 6000);
       } catch (sdkErr) {
-        return await restGetCollection(segments);
+        if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
+        return await restGetCollection(segments, 200);
       }
     },
-    where: (field, op, val) => ({
-      get: () => getDocs(query(colRef, where(field, op, val))),
-      onSnapshot: (onNext, onError) => onSnapshot(query(colRef, where(field, op, val)), onNext, onError)
-    }),
-    limit: () => ({
-      get: () => getDocs(colRef)
-    }),
-    onSnapshot: (onNext, onError) => onSnapshot(colRef, onNext, onError)
+    where: (field, op, val) => {
+      const baseQ = query(colRef, where(field, op, val), fsLimit(200));
+      return {
+        get: () => getDocs(baseQ),
+        limit: (n) => {
+          const limQ = query(colRef, where(field, op, val), fsLimit(Math.max(1, Number(n) || 50)));
+          return {
+            get: () => getDocs(limQ),
+            onSnapshot: (onNext, onError) => onSnapshot(limQ, onNext, onError || safeError)
+          };
+        },
+        onSnapshot: (onNext, onError) => onSnapshot(baseQ, onNext, onError || safeError)
+      };
+    },
+    limit: (n) => {
+      const cap = Math.max(1, Number(n) || 200);
+      const q = query(colRef, fsLimit(cap));
+      return {
+        get: async () => {
+          try {
+            return await withTimeout(getDocs(q), 6000);
+          } catch (sdkErr) {
+            if (RoverQuota.isNonRetryable(sdkErr)) throw sdkErr;
+            return await restGetCollection(segments, cap);
+          }
+        },
+        onSnapshot: (onNext, onError) => onSnapshot(q, onNext, onError || safeError)
+      };
+    },
+    onSnapshot: (onNext, onError) => onSnapshot(query(colRef, fsLimit(200)), onNext, onError || safeError)
   };
 }
 
@@ -2065,97 +2067,28 @@ window.firebase = {
 };
 
 // -----------------------------------------------------------
-// AUTOMATIC CLOUD SEEDING & REAL-TIME BACKGROUND LISTENERS (NON-BLOCKING)
+// LIGHTWEIGHT READ-ONLY SYNC (ZERO BOOT WRITES, BOUNDED LISTENERS)
 // -----------------------------------------------------------
+// Seed defaults already populate localStorage above (lines 500–518).
+// Never seed or write inside onSnapshot or on page mount.
 setTimeout(() => {
   try {
-    // 1. Users sync
-    let usersInit = false;
-    onSnapshot(collection(firestoreDb, 'users'), (snap) => {
-      if (snap.empty && !usersInit) {
-        usersInit = true;
-        for (const u of SEED_USERS) {
-          setDoc(doc(firestoreDb, 'users', u.id), u).catch(() => {});
-        }
-      } else if (!snap.empty) {
-        const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        RoverStore.saveUsers(cloudUsers);
+    const pageName = (typeof window !== 'undefined' && window.location && window.location.pathname)
+      ? (window.location.pathname.split('/').pop() || 'index.html').toLowerCase()
+      : '';
+    // On academy.html, keep only the signed-in student's own 1-doc user status synced
+    if (pageName.startsWith('academy')) {
+      const cu = RoverStore.getCurrentUser();
+      if (cu && cu.id) {
+        onSnapshot(doc(firestoreDb, 'users', cu.id), (d) => {
+          if (d && d.exists()) {
+            const updated = { id: d.id, ...d.data() };
+            RoverStore.setCurrentUser({ ...cu, ...updated });
+          }
+        }, (err) => console.warn('Academy user doc sync note:', err && err.message));
       }
-    }, err => console.warn("Users sync note:", err));
-
-    // 2. Reviews sync
-    let revsInit = false;
-    onSnapshot(collection(firestoreDb, 'reviews'), (snap) => {
-      if (snap.empty && !revsInit) {
-        revsInit = true;
-        for (const r of SEED_REVIEWS) {
-          setDoc(doc(firestoreDb, 'reviews', r.id), r).catch(() => {});
-        }
-      } else if (!snap.empty) {
-        const cloudRevs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        RoverStore.saveReviews(cloudRevs);
-      }
-    }, err => console.warn("Reviews sync note:", err));
-
-    // 3. Applications sync
-    let appsInit = false;
-    onSnapshot(collection(firestoreDb, 'applications'), (snap) => {
-      if (snap.empty && !appsInit) {
-        appsInit = true;
-        for (const a of SEED_APPLICATIONS) {
-          setDoc(doc(firestoreDb, 'applications', a.id), a).catch(() => {});
-        }
-      } else if (!snap.empty) {
-        const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        RoverStore.saveApplications(cloudApps);
-      }
-    }, err => console.warn("Applications sync note:", err));
-
-    // 4. Learning Content sync
-    onSnapshot(doc(firestoreDb, 'learning_content', 'master_curriculum'), (d) => {
-      if (d && d.exists()) {
-        const res = RoverStore.normalizeLearningContent(d.data());
-        try {
-          localStorage.setItem('roverLearningDoc', JSON.stringify(res.doc));
-        } catch (e) {}
-        if (res.upgraded) {
-          res.doc.lastUpdated = new Date().toISOString();
-          setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), res.doc).catch(() => {});
-        }
-      } else {
-        setDoc(doc(firestoreDb, 'learning_content', 'master_curriculum'), DEFAULT_LEARNING_DOCUMENT).catch(() => {});
-      }
-    }, err => console.warn("Learning doc sync note:", err));
-
-    // 5. Zoom Meetings sync
-    let zoomInit = false;
-    onSnapshot(collection(firestoreDb, 'zoom_meetings'), (snap) => {
-      if (snap.empty && !zoomInit) {
-        zoomInit = true;
-        for (const m of SEED_ZOOM_MEETINGS) {
-          setDoc(doc(firestoreDb, 'zoom_meetings', m.id), m).catch(() => {});
-        }
-      } else if (!snap.empty) {
-        const cloudZoom = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-        RoverStore.saveZoomMeetingsFromCloud(cloudZoom);
-      }
-    }, err => console.warn("Zoom sync note:", err));
-
-    // 6. Progress Reports sync
-    let progInit = false;
-    onSnapshot(collection(firestoreDb, 'progress_reports'), (snap) => {
-      if (snap.empty && !progInit) {
-        progInit = true;
-        for (const p of SEED_PROGRESS) {
-          setDoc(doc(firestoreDb, 'progress_reports', p.userId), p).catch(() => {});
-        }
-      } else if (!snap.empty) {
-        const cloudProg = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
-        RoverStore.saveProgressReports(cloudProg);
-      }
-    }, err => console.warn("Progress sync note:", err));
-
+    }
   } catch (err) {
-    console.warn("Firestore cloud background sync note:", err);
+    console.warn("Firestore read-only sync note:", err && err.message);
   }
 }, 60);

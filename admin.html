@@ -1048,7 +1048,15 @@
               </div>
               <div class="toolbar">
                 <a href="academy.html" target="_blank" rel="noopener noreferrer" class="btn-action btn-outline">Preview Student View ↗</a>
-                <button class="btn-action btn-outline" onclick="AcademyAdmin.resetCurriculum()">Reset Curriculum</button>
+                <button type="button" class="btn-action btn-outline" id="btnResetCurriculum" onclick="AcademyAdmin.resetCurriculum()">Reset Curriculum</button>
+              </div>
+            </div>
+
+            <div id="resetCurriculumConfirmBar" style="display:none;margin-bottom:14px;padding:10px 14px;background:rgba(255,119,119,0.08);border:1px solid rgba(255,119,119,0.35);border-radius:10px;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+              <span style="font-size:12.5px;color:var(--white);font-weight:600;">Reset all 5 chapters (25 lessons) to defaults? Uploaded video links and custom edits will be removed. Student progress is kept.</span>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button type="button" class="btn-action btn-decline" id="btnConfirmResetCurriculum" style="font-size:11.5px;padding:5px 12px;" onclick="AcademyAdmin.confirmResetCurriculum()">Yes, Reset Curriculum</button>
+                <button type="button" class="btn-action btn-outline" style="font-size:11.5px;padding:5px 12px;" onclick="AcademyAdmin.cancelResetCurriculum()">Cancel</button>
               </div>
             </div>
 
@@ -1081,8 +1089,15 @@
                     <div id="edUploadPct" class="tabular" style="font-size:11px;color:var(--muted);margin-top:4px;">0%</div>
                   </div>
                   <div class="toolbar" style="margin-top:10px;">
-                    <button class="btn-action btn-green" id="btnUploadVideo" onclick="AcademyAdmin.uploadVideo()">Upload Video</button>
-                    <button class="btn-action btn-decline" onclick="AcademyAdmin.removeVideo()">Remove Video</button>
+                    <button type="button" class="btn-action btn-green" id="btnUploadVideo" onclick="AcademyAdmin.uploadVideo()">Upload Video</button>
+                    <button type="button" class="btn-action btn-decline" id="btnRemoveVideo" onclick="AcademyAdmin.removeVideo()">Remove Video</button>
+                  </div>
+                  <div id="edRemoveConfirmBar" style="display:none;margin-top:10px;padding:10px 12px;background:rgba(255,119,119,0.08);border:1px solid rgba(255,119,119,0.35);border-radius:8px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                    <span style="font-size:12px;color:var(--white);font-weight:600;">Remove this video from the lesson and Firestore?</span>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <button type="button" class="btn-action btn-decline" id="btnConfirmRemoveVideo" style="font-size:11.5px;padding:5px 12px;" onclick="AcademyAdmin.confirmRemoveVideo()">Yes, Remove Video</button>
+                      <button type="button" class="btn-action btn-outline" style="font-size:11.5px;padding:5px 12px;" onclick="AcademyAdmin.cancelRemoveVideo()">Cancel</button>
+                    </div>
                   </div>
                   <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
                     <div>
@@ -2488,47 +2503,49 @@
       renderCommentsTable();
     }
 
-    // Real-Time Listeners for Admin Center
+    // Real-Time Listeners for Admin Center (bounded)
     if (typeof db !== 'undefined' && db.collection) {
-      db.collection('applications').onSnapshot(snap => {
+      const adminErr = (label) => (err) => console.warn(label + ' sync note:', err && err.message);
+
+      db.collection('applications').limit(200).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveApplications(cloudApps);
           renderPopsTable();
         }
-      });
+      }, adminErr('Admin applications'));
 
-      db.collection('users').onSnapshot(snap => {
+      db.collection('users').limit(200).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveUsers(cloudUsers);
           renderMembersTable();
         }
-      });
+      }, adminErr('Admin users'));
 
-      db.collection('reviews').onSnapshot(snap => {
+      db.collection('reviews').limit(100).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudRevs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveReviews(cloudRevs);
           renderCommentsTable();
         }
-      });
+      }, adminErr('Admin reviews'));
 
-      db.collection('zoom_meetings').onSnapshot(snap => {
+      db.collection('zoom_meetings').limit(50).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudZoom = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveZoomMeetingsFromCloud(cloudZoom);
           renderZoomTable();
         }
-      });
+      }, adminErr('Admin zoom'));
 
-      db.collection('progress_reports').onSnapshot(snap => {
+      db.collection('progress_reports').limit(200).onSnapshot(snap => {
         if (!snap.empty) {
           const cloudProg = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
           window.RoverStore.saveProgressReports(cloudProg);
           renderProgressTable();
         }
-      });
+      }, adminErr('Admin progress'));
     }
 
     window.addEventListener('roverUsersUpdated', () => {
