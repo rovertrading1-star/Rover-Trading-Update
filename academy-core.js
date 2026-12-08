@@ -86,7 +86,7 @@
           },
           {
             id: 'l1_2', title: 'The Start of Modern Trading',
-            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            duration: 11, videoType: 'url', videoUrl: '/videos/start-of-modern-trading.mp4', videoKey: '', videoName: 'The Start of Modern Trading — narrated lesson video', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
             summary: 'The transition from physical trading floors and fixed exchange rates to electronic networks, charting platforms, and retail market access.',
             notes: '<h3>2. How trading became modern</h3><p>Over the last fifty years, three breakthroughs transformed trading from an exclusive floor-broker profession into a global digital industry:</p><ul><li><strong>End of Fixed Exchange Rates (1971):</strong> Moving off the Bretton Woods gold-pegged system allowed major currencies (USD, EUR, GBP, JPY) to float freely against each other — giving birth to the modern Forex market.</li><li><strong>Electronic Order Matching (ECNs &amp; NASDAQ):</strong> Computers replaced crowded open-outcry pits, matching buy and sell orders in milliseconds with transparent live quotes.</li><li><strong>Retail Platforms &amp; Charting:</strong> Internet connectivity, online brokers, TradingView, and MetaTrader (MT4/MT5) gave everyday individuals access to real-time candlestick charts and instant execution.</li></ul><h3>What this means for you</h3><p>Modern access makes it easy to click Buy or Sell — which is why <strong>structured education and risk discipline</strong> matter more than ever.</p>',
             quiz: [
@@ -575,7 +575,7 @@
           // Preserve any instructor-uploaded URL, Firestore video, or local file already configured.
           existing.lessons.forEach(function (lesson) {
             var bundledLesson = defByLessonId[lesson && lesson.id];
-            if (!lesson || lesson.id !== 'l1_1' || !bundledLesson || bundledLesson.videoType !== 'url') return;
+            if (!lesson || !bundledLesson || bundledLesson.videoType !== 'url' || !bundledLesson.videoUrl) return;
             var hasConfiguredVideo = !!(lesson.videoUrl || lesson.videoPath || lesson.videoKey || lesson.videoDocId);
             var hasNoVideoType = !lesson.videoType || lesson.videoType === 'none';
             if (!hasConfiguredVideo && hasNoVideoType) {
@@ -1180,12 +1180,18 @@
 
       // Canonical per-lesson video sync collection (mirrors uploaded videos/URLs across all sessions)
       window.db.collection('academy_videos').onSnapshot(function (snap) {
+        var bundledVideoLessons = {};
+        AcademyCore.DEFAULT_CURRICULUM.chapters.forEach(function (chapter) {
+          chapter.lessons.forEach(function (lesson) {
+            if (lesson && lesson.videoType === 'url' && lesson.videoUrl) bundledVideoLessons[lesson.id] = true;
+          });
+        });
         var byLesson = {};
         snap.forEach(function (d) {
           var v = d.data();
           if (v && v.lessonId && d.id === v.lessonId) {
-            // An empty legacy video record should not hide the bundled first lesson asset.
-            if (v.lessonId === 'l1_1' && (v.videoType || 'none') === 'none' &&
+            // An empty legacy video record should not hide a bundled lesson asset.
+            if (bundledVideoLessons[v.lessonId] && (v.videoType || 'none') === 'none' &&
                 !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
             byLesson[v.lessonId] = v;
           }
