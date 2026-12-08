@@ -86,7 +86,7 @@
           },
           {
             id: 'l1_2', title: 'The Start of Modern Trading',
-            duration: 11, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
+            duration: 11, videoType: 'url', videoUrl: 'videos/start-of-modern-trading.mp4', videoKey: '', videoName: 'The Start of Modern Trading — narrated lesson video', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
             summary: 'The transition from physical trading floors and fixed exchange rates to electronic networks, charting platforms, and retail market access.',
             notes: '<h3>2. How trading became modern</h3><p>Over the last fifty years, three breakthroughs transformed trading from an exclusive floor-broker profession into a global digital industry:</p><ul><li><strong>End of Fixed Exchange Rates (1971):</strong> Moving off the Bretton Woods gold-pegged system allowed major currencies (USD, EUR, GBP, JPY) to float freely against each other — giving birth to the modern Forex market.</li><li><strong>Electronic Order Matching (ECNs &amp; NASDAQ):</strong> Computers replaced crowded open-outcry pits, matching buy and sell orders in milliseconds with transparent live quotes.</li><li><strong>Retail Platforms &amp; Charting:</strong> Internet connectivity, online brokers, TradingView, and MetaTrader (MT4/MT5) gave everyday individuals access to real-time candlestick charts and instant execution.</li></ul><h3>What this means for you</h3><p>Modern access makes it easy to click Buy or Sell — which is why <strong>structured education and risk discipline</strong> matter more than ever.</p>',
             quiz: [
@@ -98,8 +98,8 @@
           },
           {
             id: 'l1_3', title: 'The Marketplace',
-            duration: 12, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Inside the financial marketplace: asset classes, institutional vs. retail participants, trading sessions, Bid/Ask, spreads, and liquidity.',
+            duration: 12, videoType: 'url', videoUrl: 'videos/marketplace-apps-walkthrough.mp4', videoKey: '', videoName: 'The Marketplace — broker and platform walkthrough', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
+            summary: 'Explore tradable markets, verify and compare brokers, and practise with TradingView and MetaTrader demo tools.',
             notes: '<h3>3. Inside the financial marketplace</h3><p>The marketplace is the global network where assets are bought and sold every day.</p><ul><li><strong>Major Asset Classes:</strong> <em>Forex</em> (currency pairs like EURUSD), <em>Indices</em> (US30, NAS100), <em>Commodities</em> (Gold / XAUUSD, Oil), and <em>Crypto/Equities</em>.</li><li><strong>Key Participants:</strong> Central banks, commercial banks, institutional funds, corporations hedging risk, and retail traders.</li><li><strong>Trading Sessions (SAST / Global):</strong> Sydney, Tokyo (Asian), London, and New York. Peak liquidity and clean moves occur during the <strong>London Open</strong> and <strong>London–New York overlap</strong>.</li><li><strong>Core Quote Terms:</strong> <em>Bid</em> (price to sell), <em>Ask</em> (price to buy), <em>Spread</em> (Ask minus Bid), <em>Pip/Point</em> (unit of price change), and <em>Margin/Leverage</em>.</li></ul><p>Liquidity is the lifeblood of the marketplace: higher volume generally means tighter spreads and cleaner price movement.</p>',
             quiz: [
               { q: 'What is the "spread" on a trading quote?', options: ['Your weekly profit target', 'The difference between the Ask (buy) price and the Bid (sell) price', 'The broker\'s server location', 'The timeframe of a candle'], answer: 1, explain: 'Spread = Ask − Bid; it is the built-in transaction cost when opening a position.' },
@@ -571,15 +571,17 @@
             });
           }
 
-          // Seed the bundled first lesson video for existing curricula that still have no source.
+          // Seed bundled lesson videos for existing curricula that still have no source.
           // Also normalize legacy root-relative '/videos/...' paths for subpath hosting (GitHub Pages).
           existing.lessons.forEach(function (lesson) {
             var bundledLesson = defByLessonId[lesson && lesson.id];
-            if (lesson && lesson.videoType === 'url' && lesson.videoUrl === '/videos/history-of-trading.mp4') {
-              lesson.videoUrl = 'videos/history-of-trading.mp4';
+            if (lesson && bundledLesson && lesson.videoType === 'url' && typeof lesson.videoUrl === 'string' &&
+                lesson.videoUrl.charAt(0) === '/' &&
+                lesson.videoUrl.replace(/^\/+/, '') === String(bundledLesson.videoUrl || '').replace(/^\/+/, '')) {
+              lesson.videoUrl = String(bundledLesson.videoUrl).replace(/^\/+/, '');
               upgraded = true;
             }
-            if (!lesson || lesson.id !== 'l1_1' || !bundledLesson || bundledLesson.videoType !== 'url') return;
+            if (!lesson || !bundledLesson || bundledLesson.videoType !== 'url' || !bundledLesson.videoUrl) return;
             var hasConfiguredVideo = !!(lesson.videoUrl || lesson.videoPath || lesson.videoKey || lesson.videoDocId);
             var hasNoVideoType = !lesson.videoType || lesson.videoType === 'none';
             if (!hasConfiguredVideo && hasNoVideoType) {
@@ -1307,12 +1309,18 @@
 
   function applyCloudVideosSnap(snap) {
     if (!snap) return;
+    var bundledVideoLessons = {};
+    AcademyCore.DEFAULT_CURRICULUM.chapters.forEach(function (chapter) {
+      chapter.lessons.forEach(function (lesson) {
+        if (lesson && lesson.videoType === 'url' && lesson.videoUrl) bundledVideoLessons[lesson.id] = true;
+      });
+    });
     var byLesson = {};
     snap.forEach(function (d) {
       var v = d.data();
       if (v && v.lessonId && d.id === v.lessonId) {
-        // An empty legacy video record should not hide the bundled first lesson asset.
-        if (v.lessonId === 'l1_1' && (v.videoType || 'none') === 'none' &&
+        // An empty legacy video record should not hide any bundled lesson asset.
+        if (bundledVideoLessons[v.lessonId] && (v.videoType || 'none') === 'none' &&
             !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
         byLesson[v.lessonId] = v;
       }
