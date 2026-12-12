@@ -400,10 +400,10 @@
 
         <form id="loginForm">
           <div class="form-group">
-            <label class="form-label" for="loginEmail">Email Address</label>
+            <label class="form-label" for="loginEmail">Email Address or Account # (RT)</label>
             <div class="input-wrap">
               <span class="input-icon">✉</span>
-              <input type="email" id="loginEmail" class="input-box" placeholder="john@example.com" required>
+              <input type="text" id="loginEmail" class="input-box" autocomplete="username" placeholder="john@example.com or RT10100" required>
             </div>
           </div>
 
@@ -468,8 +468,8 @@
 
     function forgotPassword() {
       const em = document.getElementById('loginEmail').value.trim();
-      if (!em) {
-        toast('warning', 'Email Required', 'Please enter your email address first.');
+      if (!em || !em.includes('@')) {
+        toast('warning', 'Email Required', 'Please enter your registered email address above to receive reset instructions.');
         return;
       }
       if (typeof auth !== 'undefined' && auth.sendPasswordResetEmail) {
@@ -531,46 +531,35 @@
         const fbUser = cred.user;
         const em = (fbUser.email || '').toLowerCase().trim();
 
-        // 1. Look up in Firestore cloud (with REST fallback), then full sync / local fallback
+        // 1. Look up in Firestore cloud (email match via REST-backed lookupUserInCloud)
         let matched = null;
-        if (typeof db !== 'undefined' && db.collection && em) {
+        if (window.RoverStore && window.RoverStore.lookupUserInCloud && em) {
           try {
-            const snap = await Promise.race([
-              db.collection('users').where('email', '==', em).limit(1).get(),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            matched = await Promise.race([
+              window.RoverStore.lookupUserInCloud(em),
+              new Promise(r => setTimeout(() => r(null), 6500))
             ]);
-            if (snap && !snap.empty) {
-              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
-            }
           } catch (queryErr) {
             console.warn('Google login cloud lookup note:', queryErr && queryErr.message);
           }
         }
+        if (matched && matched.deleted) matched = null;
 
-        if (!matched && window.RoverStore) {
-          try {
-            const synced = await Promise.race([
-              window.RoverStore.syncUsersFromFirestore(),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-            ]);
-            matched = (synced || []).find(u => u.email && u.email.toLowerCase() === em) || null;
-          } catch (syncErr) {}
-          if (!matched) {
-            matched = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
-          }
-        }
-
-        // 2. If new user, create student record and await Firestore save before redirecting
+        // 2. Only create a new student record if cloud DB was actually reachable & confirmed user doesn't exist
         if (!matched) {
+          if (!window.RoverStore || !window.RoverStore._lastUsersSyncOk) {
+            toast('warning', 'Database Sync Unavailable', 'Could not verify your account against the student database. Please check your connection and try again.', 6500);
+            return;
+          }
           const accNum = window.RoverStore.getNextAccountNumber();
           const names = (fbUser.displayName || 'Google Student').trim().split(/\s+/);
-          matched = {
+          const candidate = {
             id: fbUser.uid,
             accountNumber: accNum,
             firstName: (names[0] || 'Student').slice(0, 60),
             lastName: (names.slice(1).join(' ') || 'Member').slice(0, 60),
             email: em,
-            cellNumber: fbUser.phoneNumber || '',
+            cellNumber: (fbUser.phoneNumber || '').slice(0, 30),
             password: 'google_authenticated',
             paymentStatus: 'unpaid',
             enrolledCourse: 'Not Enrolled',
@@ -578,27 +567,43 @@
             termsVersion: '1.0',
             termsAcceptedAt: new Date().toISOString(),
             role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
-            _pendingCloudSync: true,
-            createdAt: new Date().toISOString()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
           };
+
+          const syncRes = await Promise.race([
+            window.RoverStore.syncUserToFirestore(candidate),
+            new Promise(r => setTimeout(() => r({ ok: false, error: 'firestore-timeout' }), 9000))
+          ]);
+          if (!syncRes || !syncRes.ok) {
+            const errText = String((syncRes && syncRes.error) || 'Cloud save failed');
+            const isQuota = /quota|resource-exhausted|429/i.test(errText);
+            toast(
+              'error',
+              isQuota ? 'Registration Temporarily Paused' : 'Database Save Failed',
+              isQuota
+                ? 'Daily database write limit has been reached. Please try again later or contact support on WhatsApp (+27 68 370 8749).'
+                : ('Could not save your new account to the database (' + errText + '). Please try again.'),
+              7000
+            );
+            return;
+          }
+
+          matched = candidate;
           const allUsers = window.RoverStore.getUsers();
           const updatedUsers = [matched, ...allUsers.filter(u => !u.email || u.email.toLowerCase() !== em)];
           window.RoverStore.saveUsers(updatedUsers);
           window.RoverStore.setCurrentUser(matched);
 
           await Promise.race([
-            window.RoverStore.syncUserToFirestore(matched),
-            new Promise(r => setTimeout(r, 5000))
-          ]);
-          await Promise.race([
             window.RoverStore.sendSignupNotifications(matched),
-            new Promise(r => setTimeout(r, 2500))
+            new Promise(r => setTimeout(r, 2000))
           ]);
         } else {
           window.RoverStore.setCurrentUser(matched);
         }
 
-        toast('success', 'Google Sign-In Successful', 'Welcome, ' + matched.firstName + '! Redirecting...');
+        toast('success', 'Google Sign-In Successful', 'Welcome, ' + matched.firstName + ' (' + (matched.accountNumber || 'RT') + ')! Redirecting...');
         setTimeout(() => {
           window.location.href = (matched.role === 'admin' || matched.email === 'admin@rovertrading.com' || matched.email === 'loatelethabo@gmail.com') ? 'admin.html' : 'dashboard.html';
         }, 350);
@@ -613,7 +618,9 @@
 
     document.getElementById('loginForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const em = document.getElementById('loginEmail').value.trim().toLowerCase();
+      const rawIdentifier = document.getElementById('loginEmail').value.trim();
+      const em = rawIdentifier.toLowerCase();
+      const accUpper = rawIdentifier.toUpperCase();
       const pw = document.getElementById('loginPw').value;
       const remember = !!(document.getElementById('rememberMe') && document.getElementById('rememberMe').checked);
       const btn = document.getElementById('submitBtn');
@@ -623,47 +630,45 @@
       let redirecting = false;
 
       try {
-        // 1. Check Firestore Cloud first (with REST fallback in firebase.js)
+        // 1. Look up in Firestore Cloud first (supports Email or RT##### account number via REST fallback)
         let matched = null;
-        if (typeof db !== 'undefined' && db.collection && em) {
+        if (window.RoverStore && window.RoverStore.lookupUserInCloud && rawIdentifier) {
           try {
-            const snap = await Promise.race([
-              db.collection('users').where('email', '==', em).limit(1).get(),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            matched = await Promise.race([
+              window.RoverStore.lookupUserInCloud(rawIdentifier),
+              new Promise(r => setTimeout(() => r(null), 6500))
             ]);
-            if (snap && !snap.empty) {
-              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
-            }
           } catch (err) {
             console.warn('Firestore cloud user search notice:', err && err.message);
           }
         }
 
-        // 2. Fallback to full cloud sync (which safely preserves SEED_USERS + pending local accounts)
-        if (!matched && window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
-          try {
-            const cloudUsers = await Promise.race([
-              window.RoverStore.syncUsersFromFirestore(),
-              new Promise(r => setTimeout(() => r(null), 3500))
-            ]);
-            if (Array.isArray(cloudUsers)) {
-              matched = cloudUsers.find(u => u.email && u.email.toLowerCase() === em) || null;
-            }
-          } catch (err) {}
-        }
-
-        // 3. Fallback to local cache / built-in SEED_USERS (never lost on empty cloud query)
+        // 2. Fallback to local cache / built-in SEED_USERS
         if (!matched && window.RoverStore) {
           const localUsers = window.RoverStore.getUsers();
-          matched = localUsers.find(u => u.email && u.email.toLowerCase() === em) || null;
+          matched = localUsers.find(u =>
+            u && !u.deleted && (
+              (u.email && u.email.toLowerCase() === em) ||
+              (u.accountNumber && u.accountNumber.toUpperCase() === accUpper)
+            )
+          ) || null;
         }
 
-        if (!matched) {
-          toast('error', 'Login Failed', 'No account found with email ' + em + '. Please register first.');
+        if (matched && matched.deleted) {
+          toast('error', 'Account Inactive', 'This account has been removed. Please contact support.');
           return;
         }
 
-        // 4. Validate Password (respects updated user passwords)
+        if (!matched) {
+          if (window.RoverStore && !window.RoverStore._lastUsersSyncOk) {
+            toast('warning', 'Database Sync Unavailable', 'Could not reach the student database to verify ' + rawIdentifier + '. Check your connection and try again.', 6000);
+          } else {
+            toast('error', 'Login Failed', 'No account found for ' + rawIdentifier + '. Please check your email/account # or register first.');
+          }
+          return;
+        }
+
+        // 3. Validate Password (respects updated user passwords)
         const correctPw = matched.password || 'password123';
         if (correctPw === 'google_authenticated' && pw !== 'google_authenticated') {
           toast('warning', 'Google Account', 'This account uses Google Sign-In. Click "Sign in with Google" below or set a password in Profile Settings.');
@@ -674,9 +679,9 @@
           return;
         }
 
-        // 5. Successful login
+        // 4. Successful login
         try {
-          if (remember) localStorage.setItem('roverRememberedEmail', em);
+          if (remember) localStorage.setItem('roverRememberedEmail', rawIdentifier);
           else localStorage.removeItem('roverRememberedEmail');
         } catch (err) {}
 

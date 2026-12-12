@@ -2050,12 +2050,12 @@
       renderReviews();
     });
 
-    // Real-time Firestore sync for reviews on the home page (bounded)
+    // Real-time Firestore sync for reviews on the home page (bounded + REST fallback)
     if (typeof db !== 'undefined' && db.collection) {
-      db.collection('reviews').limit(100).onSnapshot(snap => {
-        if (!snap.empty) {
+      const revQ = db.collection('reviews').limit(100);
+      const handleReviewsSnap = (snap) => {
+        if (snap && !snap.empty) {
           const cloudRevs = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-          // Merge or update local reviews
           const local = window.RoverStore.getReviews();
           const mergedMap = new Map();
           local.forEach(r => mergedMap.set(r.id, r));
@@ -2068,7 +2068,12 @@
           window.RoverStore.saveReviews(Array.from(mergedMap.values()));
           renderReviews();
         }
-      }, err => console.warn('Home Firestore reviews note:', err));
+      };
+      revQ.get().then(handleReviewsSnap).catch(() => {});
+      revQ.onSnapshot(handleReviewsSnap, err => {
+        console.warn('Home Firestore reviews note:', err && err.message);
+        revQ.get().then(handleReviewsSnap).catch(() => {});
+      });
     }
 
     // Top-Left Navigation Menu Bar Controls
@@ -2119,14 +2124,9 @@
       }
     });
 
-    // Sync Auth Nav Button & Top Menu
+    // Sync Top Menu
     const cu = window.RoverStore ? window.RoverStore.getCurrentUser() : null;
     if (cu) {
-      const b = document.getElementById('navAuthBtn');
-      if (b) {
-        b.textContent = cu.role === 'admin' ? 'Admin Panel' : 'Dashboard';
-        b.href = cu.role === 'admin' ? 'admin.html' : 'dashboard.html';
-      }
 
       // Populate Top-Left Navigation Menu
       const fullName = `${cu.firstName || 'User'} ${cu.lastName || ''}`.trim();

@@ -582,6 +582,7 @@
               upgraded = true;
             }
             if (!lesson || !bundledLesson || bundledLesson.videoType !== 'url' || !bundledLesson.videoUrl) return;
+            if (lesson.videoRemoved) return;
             var hasConfiguredVideo = !!(lesson.videoUrl || lesson.videoPath || lesson.videoKey || lesson.videoDocId);
             var hasNoVideoType = !lesson.videoType || lesson.videoType === 'none';
             if (!hasConfiguredVideo && hasNoVideoType) {
@@ -621,7 +622,16 @@
       emit('roverAcademySync', { collection: 'curriculum' });
       try {
         await window.db.collection('learning_content').doc('academy_curriculum').set(curr);
-      } catch (e) { console.warn('Curriculum cloud save note (kept locally):', e); }
+        AcademyCore._lastCloudSynced = true;
+        AcademyCore._lastCloudError = '';
+      } catch (e) {
+        AcademyCore._lastCloudSynced = false;
+        var isQuota = (window.RoverQuota && window.RoverQuota.isQuotaError(e)) || /quota|resource-exhausted|429/i.test(String(e && e.message || e || ''));
+        AcademyCore._lastCloudError = isQuota
+          ? 'Firestore daily write quota exceeded. Changes are kept locally until quota resets or billing is enabled.'
+          : ((e && e.message) || 'Cloud sync failed (kept locally).');
+        console.warn('Curriculum cloud save note (kept locally):', e);
+      }
       return curr;
     },
     resetCurriculum: async function () {
@@ -687,7 +697,13 @@
       emit('roverAcademySync', { collection: 'settings' });
       try {
         await window.db.collection('learning_content').doc('academy_settings').set(next);
-      } catch (e) { console.warn('Settings cloud save note (kept locally):', e); }
+        AcademyCore._lastCloudSynced = true;
+        AcademyCore._lastCloudError = '';
+      } catch (e) {
+        AcademyCore._lastCloudSynced = false;
+        AcademyCore._lastCloudError = (e && e.message) || 'Settings cloud sync failed.';
+        console.warn('Settings cloud save note (kept locally):', e);
+      }
       return next;
     },
 
@@ -905,6 +921,7 @@
           videoSize: Number(meta && meta.videoSize) || 0,
           videoMimeType: (meta && meta.videoMimeType) || '',
           videoChunkCount: Number(meta && meta.videoChunkCount) || 0,
+          videoRemoved: !!(meta && meta.videoRemoved),
           updatedAt: (meta && meta.videoUpdatedAt) || new Date().toISOString()
         };
         await window.db.collection('academy_videos').doc(lessonId).set(payload);
@@ -1301,10 +1318,6 @@
     var res = AcademyCore.normalizeCurriculum(data);
     writeLS(LS.curriculum, res.curriculum);
     emit('roverAcademySync', { collection: 'curriculum' });
-    if (res.upgraded && window.db) {
-      res.curriculum.lastUpdated = new Date().toISOString();
-      window.db.collection('learning_content').doc('academy_curriculum').set(res.curriculum).catch(function () {});
-    }
   }
 
   function applyCloudVideosSnap(snap) {
@@ -1319,8 +1332,9 @@
     snap.forEach(function (d) {
       var v = d.data();
       if (v && v.lessonId && d.id === v.lessonId) {
-        // An empty legacy video record should not hide any bundled lesson asset.
+        // An empty legacy video record (not explicitly removed) should not hide a bundled lesson asset.
         if (bundledVideoLessons[v.lessonId] && (v.videoType || 'none') === 'none' &&
+            v.videoRemoved !== true &&
             !(v.videoUrl || v.videoPath || v.videoKey || v.videoDocId)) return;
         byLesson[v.lessonId] = v;
       }
@@ -1338,6 +1352,7 @@
           (l.videoDocId || '') === (v.videoDocId || '') &&
           (l.videoKey || '') === (v.videoKey || '') &&
           (Number(l.videoChunkCount) || 0) === (Number(v.videoChunkCount) || 0) &&
+          (!!l.videoRemoved) === (v.videoRemoved === true) &&
           (l.videoUpdatedAt || '') === (v.updatedAt || '');
         if (!same) {
           l.videoType = v.videoType || 'none';
@@ -1349,6 +1364,7 @@
           l.videoSize = Number(v.videoSize) || 0;
           l.videoMimeType = v.videoMimeType || '';
           l.videoChunkCount = Number(v.videoChunkCount) || 0;
+          l.videoRemoved = v.videoRemoved === true;
           l.videoUpdatedAt = v.updatedAt || '';
           changed = true;
         }
@@ -1363,75 +1379,95 @@
   function startSync() {
     if (!window.db) return;
     try {
-      // Immediate one-shot reads (use REST fallback automatically if WebChannel is blocked on GitHub Pages / Edge)
-      window.db.collection('learning_content').doc('academy_curriculum').get()
-        .then(function (d) {
-          if (d && d.exists()) applyCloudCurriculumDoc(d.data());
-        })
-        .catch(function () {});
-      window.db.collection('academy_videos').get()
-        .then(applyCloudVideosSnap)
-        .catch(function () {});
+      var currRef = window.db.collection('learning_content').doc('academy_curriculum');
+      var videosRef = window.db.collection('academy_videos');
+      var settingsRef = window.db.collection('learning_content').doc('academy_settings');
+      var progressRef = window.db.collection('academy_progress');
+      var subsRef = window.db.collection('academy_submissions');
+      var journalRef = window.db.collection('trading_journal');
+      var partnersRef = window.db.collection('partner_accounts');
 
-      // Real-time Curriculum doc
-      window.db.collection('learning_content').doc('academy_curriculum').onSnapshot(function (d) {
-        if (d && d.exists()) {
-          applyCloudCurriculumDoc(d.data());
-        } else {
-          window.db.collection('learning_content').doc('academy_curriculum').set(JSON.parse(JSON.stringify(DEFAULT_CURRICULUM))).catch(function () {});
-        }
-      }, function (err) { console.warn('Academy curriculum sync note:', err && err.message); });
-
-      // Canonical per-lesson video sync collection (mirrors uploaded videos/URLs across all sessions)
-      window.db.collection('academy_videos').onSnapshot(applyCloudVideosSnap, function (err) {
-        console.warn('Academy videos sync note:', err && err.message);
-      });
-
-      // Settings doc
-      window.db.collection('learning_content').doc('academy_settings').onSnapshot(function (d) {
+      var handleCurrDoc = function (d) {
+        if (d && d.exists()) applyCloudCurriculumDoc(d.data());
+      };
+      var handleSettingsDoc = function (d) {
         if (d && d.exists()) {
           writeLS(LS.settings, d.data());
           emit('roverAcademySync', { collection: 'settings' });
-        } else {
-          window.db.collection('learning_content').doc('academy_settings').set(DEFAULT_SETTINGS).catch(function () {});
         }
-      }, function (err) { console.warn('Academy settings sync note:', err && err.message); });
-
-      // Progress collection
-      window.db.collection('academy_progress').onSnapshot(function (snap) {
+      };
+      var handleProgressSnap = function (snap) {
+        if (!snap) return;
         var map = {};
         snap.forEach(function (d) { map[d.id] = Object.assign({ userId: d.id }, d.data()); });
         if (Object.keys(map).length) {
           writeLS(LS.progress, map);
           emit('roverAcademySync', { collection: 'progress' });
         }
-      }, function (err) { console.warn('Academy progress sync note:', err && err.message); });
-
-      // Task submissions
-      window.db.collection('academy_submissions').onSnapshot(function (snap) {
+      };
+      var handleSubsSnap = function (snap) {
+        if (!snap) return;
         var list = [];
         snap.forEach(function (d) { list.push(Object.assign({ id: d.id }, d.data())); });
         list.sort(function (a, b) { return (b.submittedAt || '').localeCompare(a.submittedAt || ''); });
         writeLS(LS.submissions, list);
         emit('roverAcademySync', { collection: 'submissions' });
-      }, function (err) { console.warn('Academy submissions sync note:', err && err.message); });
-
-      // Trading journal
-      window.db.collection('trading_journal').onSnapshot(function (snap) {
+      };
+      var handleJournalSnap = function (snap) {
+        if (!snap) return;
         var list = [];
         snap.forEach(function (d) { list.push(Object.assign({ id: d.id }, d.data())); });
         list.sort(function (a, b) { return (b.submittedAt || '').localeCompare(a.submittedAt || ''); });
         writeLS(LS.journal, list);
         emit('roverAcademySync', { collection: 'journal' });
-      }, function (err) { console.warn('Trading journal sync note:', err && err.message); });
-
-      // Partner accounts
-      window.db.collection('partner_accounts').onSnapshot(function (snap) {
+      };
+      var handlePartnersSnap = function (snap) {
+        if (!snap) return;
         var map = {};
         snap.forEach(function (d) { map[d.id] = Object.assign({ userId: d.id }, d.data()); });
         writeLS(LS.partners, map);
         emit('roverAcademySync', { collection: 'partners' });
-      }, function (err) { console.warn('Partner accounts sync note:', err && err.message); });
+      };
+
+      // Immediate one-shot reads (use REST fallback automatically if WebChannel is blocked on GitHub Pages / Edge)
+      currRef.get().then(handleCurrDoc).catch(function () {});
+      videosRef.get().then(applyCloudVideosSnap).catch(function () {});
+
+      // Real-time listeners (strictly read-only — never write inside onSnapshot) with REST .get() fallbacks
+      currRef.onSnapshot(handleCurrDoc, function (err) {
+        console.warn('Academy curriculum sync note:', err && err.message);
+        currRef.get().then(handleCurrDoc).catch(function () {});
+      });
+
+      videosRef.onSnapshot(applyCloudVideosSnap, function (err) {
+        console.warn('Academy videos sync note:', err && err.message);
+        videosRef.get().then(applyCloudVideosSnap).catch(function () {});
+      });
+
+      settingsRef.onSnapshot(handleSettingsDoc, function (err) {
+        console.warn('Academy settings sync note:', err && err.message);
+        settingsRef.get().then(handleSettingsDoc).catch(function () {});
+      });
+
+      progressRef.onSnapshot(handleProgressSnap, function (err) {
+        console.warn('Academy progress sync note:', err && err.message);
+        progressRef.get().then(handleProgressSnap).catch(function () {});
+      });
+
+      subsRef.onSnapshot(handleSubsSnap, function (err) {
+        console.warn('Academy submissions sync note:', err && err.message);
+        subsRef.get().then(handleSubsSnap).catch(function () {});
+      });
+
+      journalRef.onSnapshot(handleJournalSnap, function (err) {
+        console.warn('Trading journal sync note:', err && err.message);
+        journalRef.get().then(handleJournalSnap).catch(function () {});
+      });
+
+      partnersRef.onSnapshot(handlePartnersSnap, function (err) {
+        console.warn('Partner accounts sync note:', err && err.message);
+        partnersRef.get().then(handlePartnersSnap).catch(function () {});
+      });
     } catch (e) {
       console.warn('Academy cloud sync unavailable — running in local mode:', e);
     }

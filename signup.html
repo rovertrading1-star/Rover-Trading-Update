@@ -523,14 +523,14 @@
               <label class="form-label" for="firstName">First Name</label>
               <div class="input-wrap">
                 <span class="input-icon">👤</span>
-                <input type="text" id="firstName" class="input-box" placeholder="John" required>
+                <input type="text" id="firstName" class="input-box" maxlength="60" placeholder="John" required>
               </div>
             </div>
             <div class="form-group">
               <label class="form-label" for="lastName">Surname</label>
               <div class="input-wrap">
                 <span class="input-icon">👤</span>
-                <input type="text" id="lastName" class="input-box" placeholder="Doe" required>
+                <input type="text" id="lastName" class="input-box" maxlength="60" placeholder="Doe" required>
               </div>
             </div>
           </div>
@@ -539,7 +539,7 @@
             <label class="form-label" for="email">Email Address</label>
             <div class="input-wrap">
               <span class="input-icon">✉</span>
-              <input type="email" id="email" class="input-box" placeholder="john@example.com" required>
+              <input type="email" id="email" class="input-box" maxlength="120" placeholder="john@example.com" required>
             </div>
           </div>
 
@@ -547,7 +547,7 @@
             <label class="form-label" for="cell">Cell Number</label>
             <div class="input-wrap">
               <span class="input-icon">📞</span>
-              <input type="tel" id="cell" class="input-box" placeholder="+27 81 234 5678" required>
+              <input type="tel" id="cell" class="input-box" maxlength="30" placeholder="+27 81 234 5678" required>
             </div>
           </div>
 
@@ -555,7 +555,7 @@
             <label class="form-label" for="password">Password</label>
             <div class="input-wrap">
               <span class="input-icon">🔒</span>
-              <input type="password" id="password" class="input-box" placeholder="Create a password (min 8 chars)" required>
+              <input type="password" id="password" class="input-box" maxlength="128" placeholder="Create a password (min 8 chars)" required>
               <button type="button" class="eye-btn" onclick="togglePw('password', this)">👁</button>
             </div>
             <div class="pw-meter">
@@ -574,7 +574,7 @@
             <label class="form-label" for="confirmPassword">Confirm Password</label>
             <div class="input-wrap">
               <span class="input-icon">🔒</span>
-              <input type="password" id="confirmPassword" class="input-box" placeholder="Re-enter your password" required>
+              <input type="password" id="confirmPassword" class="input-box" maxlength="128" placeholder="Re-enter your password" required>
             </div>
           </div>
 
@@ -823,46 +823,35 @@
         const fbUser = cred.user;
         const em = (fbUser.email || '').toLowerCase().trim();
 
-        // 1. Look up in Firestore cloud (with timeout + REST fallback), then local/full sync fallback
+        // 1. Look up in Firestore cloud (email match via REST-backed lookupUserInCloud)
         let matched = null;
-        if (typeof db !== 'undefined' && db.collection && em) {
+        if (window.RoverStore && window.RoverStore.lookupUserInCloud && em) {
           try {
-            const snap = await Promise.race([
-              db.collection('users').where('email', '==', em).limit(1).get(),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 3500))
+            matched = await Promise.race([
+              window.RoverStore.lookupUserInCloud(em),
+              new Promise(r => setTimeout(() => r(null), 6500))
             ]);
-            if (snap && !snap.empty) {
-              matched = { id: snap.docs[0].id, ...snap.docs[0].data() };
-            }
           } catch (queryErr) {
             console.warn('Google signup cloud lookup note:', queryErr && queryErr.message);
           }
         }
+        if (matched && matched.deleted) matched = null;
 
-        if (!matched && window.RoverStore) {
-          try {
-            const synced = await Promise.race([
-              window.RoverStore.syncUsersFromFirestore(),
-              new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-            ]);
-            matched = (synced || []).find(u => u.email && u.email.toLowerCase() === em) || null;
-          } catch (syncErr) {}
-          if (!matched) {
-            matched = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
-          }
-        }
-
-        // 2. If new user, create student record and await Firestore save before redirecting
+        // 2. Only create a new student record if cloud DB was reachable & confirmed user is new
         if (!matched) {
+          if (!window.RoverStore || !window.RoverStore._lastUsersSyncOk) {
+            toast('warning', 'Database Sync Unavailable', 'Could not verify the student database right now. Please check your connection and try again.', 6500);
+            return;
+          }
           const accNum = window.RoverStore.getNextAccountNumber();
           const names = (fbUser.displayName || 'Google Student').trim().split(/\s+/);
-          matched = {
+          const candidate = {
             id: fbUser.uid,
             accountNumber: accNum,
             firstName: (names[0] || 'Student').slice(0, 60),
             lastName: (names.slice(1).join(' ') || 'Member').slice(0, 60),
             email: em,
-            cellNumber: fbUser.phoneNumber || '',
+            cellNumber: (fbUser.phoneNumber || '').slice(0, 30),
             password: 'google_authenticated',
             paymentStatus: 'unpaid',
             enrolledCourse: 'Not Enrolled',
@@ -870,29 +859,45 @@
             termsVersion: '1.0',
             termsAcceptedAt: new Date().toISOString(),
             role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
-            _pendingCloudSync: true,
-            createdAt: new Date().toISOString()
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
           };
+
+          const syncRes = await Promise.race([
+            window.RoverStore.syncUserToFirestore(candidate),
+            new Promise(r => setTimeout(() => r({ ok: false, error: 'firestore-timeout' }), 9000))
+          ]);
+          if (!syncRes || !syncRes.ok) {
+            const errText = String((syncRes && syncRes.error) || 'Cloud save failed');
+            const isQuota = /quota|resource-exhausted|429/i.test(errText);
+            toast(
+              'error',
+              isQuota ? 'Registration Temporarily Paused' : 'Database Save Failed',
+              isQuota
+                ? 'Daily database write limit has been reached. Please try again later or contact support on WhatsApp (+27 68 370 8749).'
+                : ('Could not register your account in the database (' + errText + '). Please try again.'),
+              7000
+            );
+            return;
+          }
+
+          matched = candidate;
           const allUsers = window.RoverStore.getUsers();
           const updatedUsers = [matched, ...allUsers.filter(u => !u.email || u.email.toLowerCase() !== em)];
           window.RoverStore.saveUsers(updatedUsers);
           window.RoverStore.setCurrentUser(matched);
 
           await Promise.race([
-            window.RoverStore.syncUserToFirestore(matched),
-            new Promise(r => setTimeout(r, 5000))
-          ]);
-          await Promise.race([
             window.RoverStore.sendSignupNotifications(matched),
-            new Promise(r => setTimeout(r, 2500))
+            new Promise(r => setTimeout(r, 2000))
           ]);
         } else {
           window.RoverStore.setCurrentUser(matched);
         }
 
-        toast('success', 'Google Registration Successful', 'Welcome to Rover Trading, ' + matched.firstName + '! Redirecting...');
+        toast('success', 'Google Registration Successful', 'Welcome to Rover Trading, ' + matched.firstName + ' (' + (matched.accountNumber || 'RT') + ')! Redirecting...');
         setTimeout(() => {
-          window.location.href = matched.role === 'admin' ? 'admin.html' : 'dashboard.html';
+          window.location.href = (matched.role === 'admin' || matched.email === 'admin@rovertrading.com' || matched.email === 'loatelethabo@gmail.com') ? 'admin.html' : 'dashboard.html';
         }, 350);
       } catch (err) {
         console.warn('Google Auth popup notice:', err);
@@ -905,10 +910,10 @@
 
     document.getElementById('signupForm').addEventListener('submit', async function(e) {
       e.preventDefault();
-      const fn = document.getElementById('firstName').value.trim();
-      const ln = document.getElementById('lastName').value.trim();
-      const em = document.getElementById('email').value.trim().toLowerCase();
-      const cl = document.getElementById('cell').value.trim();
+      const fn = document.getElementById('firstName').value.trim().slice(0, 60);
+      const ln = document.getElementById('lastName').value.trim().slice(0, 60);
+      const em = document.getElementById('email').value.trim().toLowerCase().slice(0, 120);
+      const cl = document.getElementById('cell').value.trim().slice(0, 30);
       const pw = document.getElementById('password').value;
       const cpw = document.getElementById('confirmPassword').value;
       const ag = document.getElementById('agreeTerms').checked;
@@ -916,7 +921,7 @@
 
       if (!fn || !ln) { toast('warning', 'Missing Name', 'Please enter your first name and surname.'); return; }
       if (!em || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { toast('warning', 'Invalid Email', 'Please enter a valid email.'); return; }
-      if (pw.length < 8) { toast('warning', 'Weak Password', 'Password must be at least 8 characters long.'); return; }
+      if (pw.length < 8 || pw.length > 128) { toast('warning', 'Invalid Password', 'Password must be between 8 and 128 characters long.'); return; }
       if (pw !== cpw) { toast('error', 'Mismatch', 'Passwords do not match.'); return; }
       if (!ag) { toast('warning', 'Terms Required', 'Please accept the terms to proceed.'); return; }
 
@@ -931,36 +936,35 @@
           try {
             const synced = await Promise.race([
               window.RoverStore.syncUsersFromFirestore(),
-              new Promise(r => setTimeout(() => r(null), 2500))
+              new Promise(r => setTimeout(() => r(null), 6500))
             ]);
             if (Array.isArray(synced)) {
-              existingUser = synced.find(u => u.email && u.email.toLowerCase() === em) || null;
+              existingUser = synced.find(u => u && !u.deleted && u.email && u.email.toLowerCase() === em) || null;
             }
           } catch {}
         }
 
-        if (!existingUser && typeof db !== 'undefined' && db.collection) {
+        if (!existingUser && window.RoverStore && window.RoverStore.lookupUserInCloud) {
           try {
-            const snap = await Promise.race([
-              db.collection('users').where('email', '==', em).limit(1).get(),
-              new Promise(r => setTimeout(() => r(null), 2500))
+            const hit = await Promise.race([
+              window.RoverStore.lookupUserInCloud(em),
+              new Promise(r => setTimeout(() => r(null), 4000))
             ]);
-            if (snap && !snap.empty) {
-              existingUser = { id: snap.docs[0].id, ...snap.docs[0].data() };
-            }
+            if (hit && !hit.deleted) existingUser = hit;
           } catch {}
-        }
-
-        if (!existingUser && window.RoverStore) {
-          existingUser = window.RoverStore.getUsers().find(u => u.email && u.email.toLowerCase() === em) || null;
         }
 
         if (existingUser) {
-          toast('warning', 'Account Already Exists', `An account for ${em} is already registered. Please sign in instead.`, 5000);
+          toast('warning', 'Account Already Exists', `An account for ${em} is already registered (${existingUser.accountNumber || 'RT'}). Please sign in instead.`, 5000);
           return;
         }
 
-        // 2. Generate unique account number and user ID after cloud sync
+        if (!window.RoverStore || !window.RoverStore._lastUsersSyncOk) {
+          toast('warning', 'Database Verification Failed', 'Could not verify against the student database to assign your RT account number. Check your connection and try again.', 6500);
+          return;
+        }
+
+        // 2. Generate unique sequential account number and user ID after verified cloud sync
         const accNum = window.RoverStore.getNextAccountNumber();
         const uid = 'usr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
@@ -978,23 +982,37 @@
           termsVersion: '1.0',
           termsAcceptedAt: new Date().toISOString(),
           role: (em === 'admin@rovertrading.com' || em === 'loatelethabo@gmail.com') ? 'admin' : 'student',
-          _pendingCloudSync: true,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString()
         };
 
-        // 3. Save locally and set session
+        // 3. Persist to Firestore BEFORE saving session or redirecting so students never get an unpersisted RT reference
+        const syncRes = await Promise.race([
+          window.RoverStore.syncUserToFirestore(newUser),
+          new Promise(r => setTimeout(() => r({ ok: false, error: 'firestore-timeout' }), 9000))
+        ]);
+
+        if (!syncRes || !syncRes.ok) {
+          const errText = String((syncRes && syncRes.error) || 'Cloud save failed');
+          const isQuota = /quota|resource-exhausted|429/i.test(errText);
+          toast(
+            'error',
+            isQuota ? 'Registration Temporarily Unavailable' : 'Database Save Failed',
+            isQuota
+              ? 'Our database daily write limit has been reached. Please try again later or contact support on WhatsApp (+27 68 370 8749).'
+              : ('Your account could not be saved to the database (' + errText + '). Please try again.'),
+            7000
+          );
+          return;
+        }
+
+        // 4. Save locally and set session only after cloud write succeeded
         const users = window.RoverStore.getUsers();
         const filtered = users.filter(u => !u.email || u.email.toLowerCase() !== em);
         filtered.unshift(newUser);
         window.RoverStore.saveUsers(filtered);
         window.RoverStore.setCurrentUser(newUser);
 
-        // 4. Await Firestore Cloud write BEFORE navigating away so GitHub Pages doesn't abort the request
-        await Promise.race([
-          window.RoverStore.syncUserToFirestore(newUser),
-          new Promise(r => setTimeout(r, 6000))
-        ]);
         await Promise.race([
           window.RoverStore.sendSignupNotifications(newUser),
           new Promise(r => setTimeout(r, 2000))

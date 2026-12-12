@@ -2503,49 +2503,87 @@
       renderCommentsTable();
     }
 
-    // Real-Time Listeners for Admin Center (bounded)
+    // Real-Time Listeners for Admin Center (bounded + initial REST-backed hydration + error fallbacks)
     if (typeof db !== 'undefined' && db.collection) {
-      const adminErr = (label) => (err) => console.warn(label + ' sync note:', err && err.message);
+      const appsQ = db.collection('applications').limit(200);
+      const usersQ = db.collection('users').limit(200);
+      const reviewsQ = db.collection('reviews').limit(100);
+      const zoomQ = db.collection('zoom_meetings').limit(50);
+      const progQ = db.collection('progress_reports').limit(200);
 
-      db.collection('applications').limit(200).onSnapshot(snap => {
-        if (!snap.empty) {
+      const handleAdminApps = (snap) => {
+        if (snap && !snap.empty) {
           const cloudApps = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveApplications(cloudApps);
           renderPopsTable();
+          updateAdminOverview();
         }
-      }, adminErr('Admin applications'));
-
-      db.collection('users').limit(200).onSnapshot(snap => {
-        if (!snap.empty) {
+      };
+      const handleAdminUsers = (snap) => {
+        if (snap && !snap.empty) {
           const cloudUsers = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-          window.RoverStore.saveUsers(cloudUsers);
+          if (window.RoverStore.mergeUsersPreservingSeeds) {
+            window.RoverStore.mergeUsersPreservingSeeds(cloudUsers);
+          } else {
+            window.RoverStore.saveUsers(cloudUsers);
+          }
           renderMembersTable();
+          updateAdminOverview();
         }
-      }, adminErr('Admin users'));
-
-      db.collection('reviews').limit(100).onSnapshot(snap => {
-        if (!snap.empty) {
+      };
+      const handleAdminReviews = (snap) => {
+        if (snap && !snap.empty) {
           const cloudRevs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveReviews(cloudRevs);
           renderCommentsTable();
         }
-      }, adminErr('Admin reviews'));
-
-      db.collection('zoom_meetings').limit(50).onSnapshot(snap => {
-        if (!snap.empty) {
+      };
+      const handleAdminZoom = (snap) => {
+        if (snap && !snap.empty) {
           const cloudZoom = snap.docs.map(d => ({ id: d.id, ...d.data() }));
           window.RoverStore.saveZoomMeetingsFromCloud(cloudZoom);
           renderZoomTable();
         }
-      }, adminErr('Admin zoom'));
-
-      db.collection('progress_reports').limit(200).onSnapshot(snap => {
-        if (!snap.empty) {
+      };
+      const handleAdminProg = (snap) => {
+        if (snap && !snap.empty) {
           const cloudProg = snap.docs.map(d => ({ userId: d.id, ...d.data() }));
           window.RoverStore.saveProgressReports(cloudProg);
           renderProgressTable();
         }
-      }, adminErr('Admin progress'));
+      };
+
+      const adminErr = (label, fallbackFn) => (err) => {
+        console.warn(label + ' sync note:', err && err.message);
+        if (typeof fallbackFn === 'function') fallbackFn();
+      };
+
+      // Immediate REST-backed hydration (critical for GitHub Pages if WebChannel stream stalls)
+      appsQ.get().then(handleAdminApps).catch(() => {});
+      if (window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
+        window.RoverStore.syncUsersFromFirestore().then(() => { renderMembersTable(); updateAdminOverview(); }).catch(() => {});
+      } else {
+        usersQ.get().then(handleAdminUsers).catch(() => {});
+      }
+      reviewsQ.get().then(handleAdminReviews).catch(() => {});
+      if (window.RoverStore && window.RoverStore.syncZoomMeetingsFromFirestore) {
+        window.RoverStore.syncZoomMeetingsFromFirestore().then(() => renderZoomTable()).catch(() => {});
+      } else {
+        zoomQ.get().then(handleAdminZoom).catch(() => {});
+      }
+      progQ.get().then(handleAdminProg).catch(() => {});
+
+      appsQ.onSnapshot(handleAdminApps, adminErr('Admin applications', () => appsQ.get().then(handleAdminApps).catch(() => {})));
+      usersQ.onSnapshot(handleAdminUsers, adminErr('Admin users', () => {
+        if (window.RoverStore && window.RoverStore.syncUsersFromFirestore) {
+          window.RoverStore.syncUsersFromFirestore().then(() => { renderMembersTable(); updateAdminOverview(); }).catch(() => {});
+        } else {
+          usersQ.get().then(handleAdminUsers).catch(() => {});
+        }
+      }));
+      reviewsQ.onSnapshot(handleAdminReviews, adminErr('Admin reviews', () => reviewsQ.get().then(handleAdminReviews).catch(() => {})));
+      zoomQ.onSnapshot(handleAdminZoom, adminErr('Admin zoom', () => zoomQ.get().then(handleAdminZoom).catch(() => {})));
+      progQ.onSnapshot(handleAdminProg, adminErr('Admin progress', () => progQ.get().then(handleAdminProg).catch(() => {})));
     }
 
     window.addEventListener('roverUsersUpdated', () => {

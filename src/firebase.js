@@ -56,11 +56,11 @@ const EMAILJS_CONFIG = {
 const LOGIN_PORTAL_URL = 'https://rovertrading1-star.github.io/Rover-Trading-Update/login.html';
 const ADMIN_PORTAL_URL = 'https://rovertrading1-star.github.io/Rover-Trading-Update/admin.html?tab=members';
 
-// Initialize App & Services with auto-detected long polling (prevents WebChannel stalls on GitHub Pages / Edge)
+// Initialize App & Services with long polling + undefined stripping (prevents WebChannel errors on GitHub Pages / Edge)
 const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 let firestoreDb;
 try {
-  firestoreDb = initializeFirestore(app, { experimentalAutoDetectLongPolling: true }, firebaseConfig.firestoreDatabaseId);
+  firestoreDb = initializeFirestore(app, { experimentalForceLongPolling: true, ignoreUndefinedProperties: true }, firebaseConfig.firestoreDatabaseId);
 } catch (e) {
   firestoreDb = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 }
@@ -728,14 +728,17 @@ export const RoverStore = {
     return merged;
   },
 
+  _lastUsersSyncOk: false,
+
   syncUsersFromFirestore: async function() {
     let cloudUsers = null;
+    this._lastUsersSyncOk = false;
     try {
       const snap = await withTimeout(
         getDocs(query(collection(firestoreDb, 'users'), fsLimit(200))),
-        3000
+        1500
       );
-      if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+      if (snap && snap.metadata && snap.metadata.fromCache) {
         throw new Error('firestore-offline-cache');
       }
       if (snap && snap.docs) {
@@ -752,9 +755,42 @@ export const RoverStore = {
       }
     }
     if (Array.isArray(cloudUsers)) {
+      this._lastUsersSyncOk = true;
       return this.mergeUsersPreservingSeeds(cloudUsers);
     }
     return this.getUsers();
+  },
+
+  lookupUserInCloud: async function(identifier) {
+    const raw = String(identifier || '').trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    const isAccNum = /^rt\d+$/i.test(raw);
+    const upperAcc = raw.toUpperCase();
+
+    const matchLocalList = (list) => (list || []).find(u =>
+      u && ((u.email && String(u.email).trim().toLowerCase() === lower) ||
+            (isAccNum && u.accountNumber && String(u.accountNumber).trim().toUpperCase() === upperAcc))
+    ) || null;
+
+    if (typeof window !== 'undefined' && window.db && window.db.collection) {
+      try {
+        const snap = isAccNum
+          ? await window.db.collection('users').where('accountNumber', '==', upperAcc).limit(1).get()
+          : await window.db.collection('users').where('email', '==', lower).limit(1).get();
+        if (snap && !snap.empty) {
+          return { id: snap.docs[0].id, ...snap.docs[0].data() };
+        }
+      } catch (e) {}
+    }
+
+    try {
+      const synced = await this.syncUsersFromFirestore();
+      const hit = matchLocalList(synced);
+      if (hit) return hit;
+    } catch (e) {}
+
+    return matchLocalList(this.getUsers());
   },
 
   syncUserToFirestore: async function(u) {
@@ -977,39 +1013,16 @@ export const RoverStore = {
     // 1. Collect admins from local cache
     this.getUsers().forEach(addIfAdmin);
 
-    // 2. Collect all admins directly from Firestore Cloud (with fast timeout)
+    // 2. Collect all admins directly from Firestore Cloud (using :runQuery fallback if needed)
     try {
-      const snap = await Promise.race([
-        getDocs(query(collection(firestoreDb, 'users'), where('role', '==', 'admin'), fsLimit(25))),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
-      ]);
+      const snap = await withTimeout(
+        window.db.collection('users').where('role', '==', 'admin').limit(25).get(),
+        3500
+      );
       if (snap && !snap.empty) {
         snap.docs.forEach(d => addIfAdmin(d.data()));
       }
-    } catch (e) {
-      // Fallback REST query if needed
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/users?pageSize=50&key=${firebaseConfig.apiKey}`;
-        const res = await Promise.race([
-          fetch(url),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500))
-        ]);
-        if (res && res.ok) {
-          const json = await res.json();
-          if (json.documents && Array.isArray(json.documents)) {
-            json.documents.forEach(docItem => {
-              const fields = docItem.fields || {};
-              addIfAdmin({
-                role: fields.role?.stringValue,
-                email: fields.email?.stringValue,
-                firstName: fields.firstName?.stringValue,
-                lastName: fields.lastName?.stringValue
-              });
-            });
-          }
-        }
-      } catch (err) {}
-    }
+    } catch (e) {}
 
     return Array.from(adminMap.values());
   },
@@ -1529,11 +1542,11 @@ export const RoverStore = {
 
   syncZoomMeetingsFromFirestore: async function() {
     try {
-      const snap = await Promise.race([
+      const snap = await withTimeout(
         getDocs(query(collection(firestoreDb, 'zoom_meetings'), fsLimit(50))),
-        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 2500))
-      ]);
-      if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+        1800
+      );
+      if (snap && snap.metadata && snap.metadata.fromCache) {
         throw new Error('firestore-offline-cache');
       }
       if (snap && !snap.empty) {
@@ -1541,26 +1554,16 @@ export const RoverStore = {
         return this.saveZoomMeetingsFromCloud(cloudZoom);
       }
     } catch (e) {
-      // Fallback: Direct HTTPS REST query (works regardless of browser WebSocket restrictions or GitHub Pages)
-      try {
-        const url = `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/zoom_meetings?pageSize=50&key=${firebaseConfig.apiKey}`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const json = await res.json();
-          if (json.documents && Array.isArray(json.documents)) {
-            const parsed = json.documents.map(docItem => {
-              const obj = { id: docItem.name.split('/').pop() };
-              for (const [k, v] of Object.entries(docItem.fields || {})) {
-                obj[k] = v.stringValue !== undefined ? v.stringValue : 
-                         v.booleanValue !== undefined ? v.booleanValue : 
-                         v.integerValue !== undefined ? Number(v.integerValue) : v;
-              }
-              return obj;
-            });
+      // Fallback: POST :runQuery REST call (works even when GET collection listing or WebChannel is restricted)
+      if (!RoverQuota.isNonRetryable(e)) {
+        try {
+          const restSnap = await withTimeout(restGetCollection(['zoom_meetings'], 50), 4000);
+          if (restSnap && !restSnap.empty) {
+            const parsed = restSnap.docs.map(d => ({ id: d.id, ...d.data() }));
             return this.saveZoomMeetingsFromCloud(parsed);
           }
-        }
-      } catch (err) {}
+        } catch (err) {}
+      }
     }
     return this.getZoomMeetings();
   },
@@ -1878,6 +1881,10 @@ export const RoverStore = {
             const byEm = await window.db.collection('users').where('email', '==', String(user.email).toLowerCase().trim()).limit(1).get();
             if (byEm && !byEm.empty) snap = byEm.docs[0];
           }
+          if ((!snap || !snap.exists()) && user.accountNumber) {
+            const byAcc = await window.db.collection('users').where('accountNumber', '==', String(user.accountNumber).trim().toUpperCase()).limit(1).get();
+            if (byAcc && !byAcc.empty) snap = byAcc.docs[0];
+          }
           if (snap && snap.exists()) {
             const fresh = { id: snap.id, ...snap.data() };
             updatedUser = { ...updatedUser, ...fresh, _pendingCloudSync: false };
@@ -2033,7 +2040,8 @@ async function parseRestError(res, fallbackLabel) {
 
 async function restGetDoc(segments) {
   const path = makeDocPath(segments);
-  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?key=${firebaseConfig.apiKey}`);
+  const headers = await getRestAuthHeaders(false);
+  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?key=${firebaseConfig.apiKey}`, { headers });
   const id = segments[segments.length - 1];
   if (res.status === 404) {
     return { id, exists: () => false, data: () => undefined };
@@ -2051,22 +2059,36 @@ async function restGetDoc(segments) {
 }
 
 async function restGetCollection(segments, pageSize = 200) {
-  const path = makeDocPath(segments);
+  const collectionId = segments[segments.length - 1];
+  const parentPrefix = segments.length > 1 ? `/${makeDocPath(segments.slice(0, -1))}` : '';
   const safeSize = Math.max(1, Math.min(200, Number(pageSize) || 200));
-  const res = await fetch(`${FIRESTORE_REST_BASE}/${path}?pageSize=${safeSize}&key=${firebaseConfig.apiKey}`);
+  const headers = await getRestAuthHeaders(true);
+  const res = await fetch(`${FIRESTORE_REST_BASE}${parentPrefix}:runQuery?key=${firebaseConfig.apiKey}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId }],
+        limit: safeSize
+      }
+    })
+  });
   if (res.status === 404) {
     return { empty: true, size: 0, docs: [], forEach: () => {} };
   }
   if (!res.ok) {
-    throw await parseRestError(res, 'Firestore REST list failed');
+    const err = await parseRestError(res, 'Firestore REST list failed');
+    if (RoverQuota.isQuotaError(err)) RoverQuota.trip(err);
+    throw err;
   }
   const json = await res.json();
-  const rawDocs = Array.isArray(json.documents) ? json.documents : [];
-  const wrapped = rawDocs.map(d => {
-    const docId = d.name.split('/').pop();
-    const docData = parseFirestoreDoc(d);
-    return { id: docId, exists: () => true, data: () => docData };
-  });
+  const wrapped = (Array.isArray(json) ? json : [])
+    .filter(item => item && item.document && item.document.name)
+    .map(item => {
+      const docId = item.document.name.split('/').pop();
+      const docData = parseFirestoreDoc(item.document);
+      return { id: docId, exists: () => true, data: () => docData };
+    });
   return {
     empty: wrapped.length === 0,
     size: wrapped.length,
@@ -2164,8 +2186,8 @@ function makeDocRef(segments) {
   return {
     get: async () => {
       try {
-        const snap = await withTimeout(getDoc(ref), 3500);
-        if (snap && !snap.exists() && snap.metadata && snap.metadata.fromCache) {
+        const snap = await withTimeout(getDoc(ref), 1800);
+        if (snap && snap.metadata && snap.metadata.fromCache) {
           return await restGetDoc(segments);
         }
         return snap;
@@ -2277,8 +2299,8 @@ function makeCollectionRef(segments) {
     },
     get: async () => {
       try {
-        const snap = await withTimeout(getDocs(query(colRef, fsLimit(200))), 4000);
-        if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+        const snap = await withTimeout(getDocs(query(colRef, fsLimit(200))), 1800);
+        if (snap && snap.metadata && snap.metadata.fromCache) {
           return await restGetCollection(segments, 200);
         }
         return snap;
@@ -2292,8 +2314,8 @@ function makeCollectionRef(segments) {
       return {
         get: async () => {
           try {
-            const snap = await withTimeout(getDocs(baseQ), 3500);
-            if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+            const snap = await withTimeout(getDocs(baseQ), 1800);
+            if (snap && snap.metadata && snap.metadata.fromCache) {
               return await restRunQuery(segments, field, op, val, 200);
             }
             return snap;
@@ -2308,8 +2330,8 @@ function makeCollectionRef(segments) {
           return {
             get: async () => {
               try {
-                const snap = await withTimeout(getDocs(limQ), 3500);
-                if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+                const snap = await withTimeout(getDocs(limQ), 1800);
+                if (snap && snap.metadata && snap.metadata.fromCache) {
                   return await restRunQuery(segments, field, op, val, cap);
                 }
                 return snap;
@@ -2330,8 +2352,8 @@ function makeCollectionRef(segments) {
       return {
         get: async () => {
           try {
-            const snap = await withTimeout(getDocs(q), 4000);
-            if (snap && snap.empty && snap.metadata && snap.metadata.fromCache) {
+            const snap = await withTimeout(getDocs(q), 1800);
+            if (snap && snap.metadata && snap.metadata.fromCache) {
               return await restGetCollection(segments, cap);
             }
             return snap;

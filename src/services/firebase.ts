@@ -11,7 +11,7 @@ import {
   User as FirebaseUser,
 } from 'firebase/auth';
 import {
-  getFirestore,
+  initializeFirestore,
   doc,
   collection,
   setDoc,
@@ -34,9 +34,10 @@ import { User, Review, Enquiry } from '../types';
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 // CRITICAL: Must use firestoreDatabaseId when specified in config
+const firestoreSettings = { experimentalForceLongPolling: true, ignoreUndefinedProperties: true };
 export const db = firebaseConfig.firestoreDatabaseId
-  ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
-  : getFirestore(app);
+  ? initializeFirestore(app, firestoreSettings, firebaseConfig.firestoreDatabaseId)
+  : initializeFirestore(app, firestoreSettings);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
@@ -107,24 +108,25 @@ export async function testConnection(): Promise<boolean> {
 }
 testConnection();
 
-// Generate sequential RT10001+ account number
+// Generate sequential RT10001+ account number (ignoring admin RT99999)
 export async function generateAccountNumber(): Promise<string> {
+  let maxNum = 10003;
   try {
-    const q = query(collection(db, 'users'), orderBy('accountNumber', 'desc'), limit(1));
+    const q = query(collection(db, 'users'), limit(200));
     const snap = await getDocs(q);
-    if (!snap.empty) {
-      const lastAcc = snap.docs[0].data().accountNumber;
-      if (typeof lastAcc === 'string' && lastAcc.startsWith('RT')) {
-        const lastNum = parseInt(lastAcc.replace('RT', ''), 10);
-        if (!isNaN(lastNum)) {
-          return `RT${String(lastNum + 1).padStart(5, '0')}`;
+    snap.forEach((docSnap) => {
+      const acc = docSnap.data()?.accountNumber;
+      if (typeof acc === 'string' && /^RT\d+$/i.test(acc.trim())) {
+        const n = parseInt(acc.trim().slice(2), 10);
+        if (!isNaN(n) && n < 90000 && n > maxNum) {
+          maxNum = n;
         }
       }
-    }
+    });
   } catch (err) {
-    console.warn('Fallback generating account number locally:', err);
+    console.warn('Could not query cloud account numbers:', err);
   }
-  return `RT${Math.floor(10000 + Math.random() * 90000)}`;
+  return `RT${String(maxNum + 1).padStart(5, '0')}`;
 }
 
 export {
