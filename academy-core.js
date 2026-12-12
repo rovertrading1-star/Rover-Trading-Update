@@ -122,8 +122,8 @@
           },
           {
             id: 'l1_5', title: 'Placing a Trade',
-            duration: 13, videoType: 'none', videoUrl: '', videoKey: '', videoName: '',
-            summary: 'Step-by-step execution on your demo platform: market vs. pending orders, lot sizing, Stop-Loss, Take-Profit, and pre-trade checks.',
+            duration: 12, videoType: 'url', videoUrl: 'videos/placing-a-trade-on-metatrader.mp4', videoKey: '', videoName: 'Placing a Trade — MetaTrader 5 demo walkthrough', videoMimeType: 'video/mp4', videoUpdatedAt: '2026-12-08T00:00:00.000Z',
+            summary: 'MetaTrader 5 demo walkthrough: market and pending orders, volume and risk checks, Stop-Loss, Take-Profit, and how to verify and close a position.',
             notes: '<h3>5. Executing a trade safely</h3><p>Placing a trade is the final step after analysis and risk calculation — never an impulse click.</p><ul><li><strong>Order Types:</strong> <em>Market Execution</em> enters immediately at the current Bid/Ask price. <em>Pending Orders</em> (Buy Limit, Sell Limit, Buy Stop, Sell Stop) trigger automatically only if price reaches your chosen level.</li><li><strong>Lot Size Controls Risk:</strong> Micro (0.01), Mini (0.10), and Standard (1.00) lots determine how much each pip move is worth. Always size positions to risk <strong>1% or less</strong> on demo practice.</li><li><strong>Mandatory Protection (SL &amp; TP):</strong> Every trade needs a <strong>Stop-Loss (SL)</strong> placed beyond structural invalidation and a <strong>Take-Profit (TP)</strong> at your target zone before opening the position.</li></ul><h3>Pre-Trade Checklist</h3><ol><li>Confirm direction &amp; zone from your analysis.</li><li>Calculate lot size based on Stop-Loss distance.</li><li>Verify spread, enter SL and TP, then execute and log the trade.</li></ol>',
             quiz: [
               { q: 'Which order type enters the market immediately at the current available Bid/Ask price?', options: ['Buy Limit', 'Market Execution', 'Sell Stop', 'Pending Retest'], answer: 1, explain: 'Market execution fills right away at current market price; Limit/Stop orders wait for your specified price.' },
